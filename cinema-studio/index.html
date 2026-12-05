@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سينما الدعوات · Cinematic Invitation Studio</title>
+  <meta name="description" content="استوديو لصناعة دعوات سينمائية: عالم مرسوم، كاميرا، تدرّج لوني، موسيقى مؤلفة على المونتاج، وتصدير MP4." />
+</head>
+<body>
+  <div id="app">
+    <header class="hd">
+      <div class="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="3" y="8" width="26" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 13h26M9 8l3 5M16 8l3 5M23 8l3 5" stroke="currentColor" stroke-width="2"/></svg><b>سينما الدعوات</b><small>Cinematic Invitation Studio</small></div>
+      <div class="proj"><select id="projSel" aria-label="المشروع"></select><button class="ib" data-act="proj-new" title="مشروع جديد">＋</button><button class="ib" data-act="proj-dup" title="نسخ المشروع">⧉</button><button class="ib" data-act="proj-del" title="حذف المشروع">🗑</button></div>
+      <div class="seg" id="fmtSeg" role="group" aria-label="المقاس"></div>
+      <div class="hd-end"><button class="ib" data-act="undo" title="تراجع (Ctrl+Z)">↶</button><button class="ib" data-act="redo" title="إعادة (Ctrl+Shift+Z)">↷</button><span id="saved" class="saved">محفوظ</span><button class="btn ghost" data-act="guest">👁 صفحة الضيف</button><button class="btn gold" data-act="goto-export">⬇ تصدير الفيلم</button></div>
+    </header>
+    <main class="mn">
+      <nav class="rail" id="rail" aria-label="الأقسام"></nav>
+      <section class="panel" id="panel" aria-live="polite"></section>
+      <section class="viewer">
+        <div class="screen" id="screen"><canvas id="cv"></canvas><div class="safe-note" id="shotNote"></div></div>
+        <div class="transport">
+          <button class="play" data-act="play" id="playBtn" aria-label="تشغيل">▶</button>
+          <span class="tc" id="tc">00:00 / 00:00</span>
+          <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="الزمن" />
+          <button class="ib tog" data-act="loop" id="loopBtn" title="تكرار">⟲</button>
+          <button class="ib tog" data-act="mute" id="muteBtn" title="الصوت">🔊</button>
+          <button class="ib tog" data-act="guides" id="guidesBtn" title="خطوط الأمان والأثلاث">⌗</button>
+          <select id="qSel" title="جودة المعاينة"><option value="0.34">معاينة سريعة</option><option value="0.5" selected>معاينة متوازنة</option><option value="0.75">معاينة عالية</option></select>
+          <button class="ib" data-act="full" title="ملء الشاشة">⛶</button>
+        </div>
+      </section>
+    </main>
+    <footer class="tl" id="tl">
+      <div class="tl-head"><b>المونتاج</b><span id="tlInfo"></span><div class="tl-add"><select id="addKind"></select><button class="btn sm" data-act="add-scene">＋ لقطة</button></div></div>
+      <div class="tl-body"><div class="ruler" id="ruler"></div><div class="clips" id="clips"></div><div class="lane" id="lane"></div><div class="head" id="phead"></div></div>
+    </footer>
+  </div>
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/src/studio/app.js"></script>
+</body>
+</html>

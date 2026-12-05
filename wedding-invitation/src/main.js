@@ -4,7 +4,7 @@ import { createAudio, audioFor } from './lib/audio.js';
 import { ui } from './i18n.js';
 import { THEMES, BASE, setAssets } from './themes.js';
 
-const FONTS = 'https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;600&family=Amiri:ital,wght@0,400;0,700;1,400&family=Lalezar&family=Katibeh&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Tajawal:wght@300;400;500&family=Noto+Naskh+Arabic:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,500;1,500&family=Great+Vibes&family=Italiana&family=Cinzel:wght@500&family=EB+Garamond:wght@400;500&display=swap';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;600&family=Amiri:ital,wght@0,400;0,700;1,400&family=Lalezar&family=Katibeh&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Tajawal:wght@300;400;500&family=Noto+Naskh+Arabic:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,500;1,500&family=Great+Vibes&family=Italiana&family=Cinzel:wght@500&family=EB+Garamond:wght@400;500&family=Aref+Ruqaa+Ink&family=Mirza&family=Gulzar&family=Lateef&family=Scheherazade+New&family=Rakkas&family=Jomhuria&family=Vibes&family=Blaka&family=El+Messiri&family=Kufam&family=Parisienne&family=Allura&family=Pinyon+Script&family=Bodoni+Moda:ital@0;1&display=swap';
 const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONTS, media: 'print' });
 link.onload = () => (link.media = 'all');
 document.head.append(link); // non-blocking: text paints with fallbacks, then swaps

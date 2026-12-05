@@ -7,6 +7,7 @@ import { icon, ORNAMENT, DIVIDER } from './lib/icons.js';
 import { calendarEvent, googleUrl, downloadIcs } from './lib/calendar.js';
 import { celebrate } from './lib/petals.js';
 import { motionOf, sec } from './motion.js';
+import { kashida } from './lib/text.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +32,7 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
   const saved = () => { try { return JSON.parse(localStorage.getItem(storeKey)); } catch { return null; } };
 
   /* ------------------------------ templates ------------------------------ */
-  const nameSpan = (s) => (lang === 'en' ? [...s].map((c) => `<span class="ch">${esc(c)}</span>`).join('') : esc(s));
+  const nameSpan = (s) => (lang === 'en' ? [...s].map((c) => `<span class="ch">${esc(c)}</span>`).join('') : esc(kashida(s, d.nameStyle?.kashida | 0)));
   const hero = () => `
   <section class="hero" id="top" aria-label="${esc(coupleTitle())}">
     <div class="layer l-sky">${img('hero-sky')}</div>
@@ -39,7 +40,7 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     <div class="layer l-fore">${img('hero-fore')}</div>
     <div class="hero-text">
       <p class="kicker">${T().invite}</p>
-      <h1 class="names"><span class="n n1" data-t="${esc(nm('bride'))}">${nameSpan(nm('bride'))}</span>${nm('groom') ? `<span class="amp" aria-hidden="true">&amp;</span><span class="n n2">${nameSpan(nm('groom'))}</span>` : ''}</h1>
+      <h1 class="names" data-layout="${d.nameStyle?.layout || 'stack'}" style="--ns:${d.nameStyle?.scale ?? 1};--nls:${d.nameStyle?.spacing ?? 0}em;--ntilt:${d.nameStyle?.tilt ?? 0}deg"><span class="n n1" data-t="${esc(nm('bride'))}">${nameSpan(nm('bride'))}</span>${nm('groom') ? `<span class="amp" aria-hidden="true">&amp;</span><span class="n n2">${nameSpan(nm('groom'))}</span>` : ''}</h1>
       <p class="hero-date">${dateLong(d.date)}</p>
       <p class="hero-city">${esc(L(d.city, lang))}</p>
     </div>
@@ -250,7 +251,8 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
       gsap.set(n, { opacity: 1 });
       const at = 0.3 + i * ds, dur = S_(1.5), b = M.blur, y0 = Math.min(M.dist * 0.4, 16);
       // Arabic letters must stay joined, so Arabic reveals each name as ONE shaped unit; English may go letter by letter
-      if (M.reveal === 'fade') tl.fromTo(n, { opacity: 0 }, { opacity: 1, duration: dur }, at);
+      if (d.nameStyle?.ink && !en) { n.style.cssText += '-webkit-mask-image:linear-gradient(to left,#000 calc(var(--p)*1%),transparent calc(var(--p)*1% + 14%));mask-image:linear-gradient(to left,#000 calc(var(--p)*1%),transparent calc(var(--p)*1% + 14%))'; tl.fromTo(n, { '--p': -14, y: y0 * 0.4, rotate: 1.2 }, { '--p': 100, y: 0, rotate: 0, duration: dur * 1.5, ease: 'power2.inOut', onComplete: () => { n.style.webkitMaskImage = n.style.maskImage = 'none'; } }, at); }
+      else if (M.reveal === 'fade') tl.fromTo(n, { opacity: 0 }, { opacity: 1, duration: dur }, at);
       else if (M.reveal === 'rise') tl.fromTo(en ? n.querySelectorAll('.ch') : n, { opacity: 0, y: y0 * 1.6 }, { opacity: 1, y: 0, stagger: en ? M.stagger * 0.5 : 0, duration: S_(1.1), ease: M.enter }, at);
       else if (en) tl.fromTo(n.querySelectorAll('.ch'), { opacity: 0, filter: `blur(${b}px)`, y: y0 }, { opacity: 1, filter: 'blur(0px)', y: 0, stagger: M.stagger * 0.5, duration: S_(1.1), ease: M.enter }, at);
       else tl.fromTo(n, { clipPath: 'inset(0 0 0 100%)', filter: `blur(${b}px)`, y: y0 * 0.7 }, { clipPath: 'inset(0 0 0 0%)', filter: 'blur(0px)', y: 0, duration: dur, ease: M.enter, clearProps: 'clipPath' }, at);

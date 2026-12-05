@@ -25,7 +25,7 @@ export function audioFor(data, base = '') {
 
 export function createAudio(initialSrc, initialCfg = {}) {
   let src = initialSrc, C = { ...DEF, ...initialCfg };
-  let ctx, master, el, node, timer, mode = null, playing = false, ready = null;
+  let ctx, master, el, node, timer, mode = null, playing = false, ready = null, dest = null;
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f(playing));
   const probe = () => (ready ||= fetch(src, { method: 'HEAD' }).then((r) => r.ok && (r.headers.get('content-type') || '').startsWith('audio')).catch(() => false));
@@ -91,7 +91,7 @@ export function createAudio(initialSrc, initialCfg = {}) {
     try { el?.pause(); } catch { /* ignore */ }
     try { node?.disconnect(); } catch { /* ignore */ }
     el = node = null; mode = null; ready = null;
-    if (ctx) { master.disconnect(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); }
+    if (ctx) { master.disconnect(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); if (dest) master.connect(dest); }
   }
 
   async function start() {
@@ -133,5 +133,7 @@ export function createAudio(initialSrc, initialCfg = {}) {
     const g = ctx.createGain(); g.gain.value = 0.45;
     s.connect(f); f.connect(g); g.connect(ctx.destination); s.start();
   }
-  return { start, stop, rustle, configure, toggle: () => (playing ? stop() : start()), get playing() { return playing; }, on: (f) => (listeners.add(f), () => listeners.delete(f)) };
+  /** MediaStream of the music (for recording video invitations) */
+  const stream = () => { ensureCtx(); if (!dest) { dest = ctx.createMediaStreamDestination(); master.connect(dest); } return dest.stream; };
+  return { start, stop, rustle, configure, stream, toggle: () => (playing ? stop() : start()), get playing() { return playing; }, on: (f) => (listeners.add(f), () => listeners.delete(f)) };
 }

@@ -5,6 +5,8 @@ export const ART_THEMES = [
   { id: 'kuwaiti-heritage', name: 'التراث الكويتي', sub: 'غروب الخليج · أبراج · لانش' },
   { id: 'garden', name: 'حديقة الورود', sub: 'أخضر ناعم · مظلة زهور' },
   { id: 'royal-night', name: 'الليلة الملكية', sub: 'كحلي وذهبي · قصر وهلال' },
+  { id: 'watercolor', name: 'ألوان مائية ناعمة', sub: 'وردي وأزرق باهت · أغصان خطية' },
+  { id: 'impasto', name: 'لوحة زيتية ساحلية', sub: 'كوبالت وتيراكوتا · ضربات فرشاة' },
 ];
 export const EVENT_LIST = Object.entries(EVENTS).map(([id, e]) => ({ id, label: e.label }));
 export const SINGLE_HOST = new Set(['birthday', 'graduation', 'baby']);
@@ -38,9 +40,9 @@ export const PAL_GROUPS = [
   { name: 'الظرف', keys: [['envA', 'الظرف (فاتح)'], ['envB', 'الظرف (غامق)'], ['ribbon1', 'الشريطة'], ['ribbon2', 'ظل الشريطة']] },
 ];
 export const FONTS = {
-  namesAr: ['Aref Ruqaa', 'Reem Kufi', 'Amiri', 'Lalezar', 'Katibeh'],
+  namesAr: ['Aref Ruqaa', 'Aref Ruqaa Ink', 'Reem Kufi', 'Amiri', 'Mirza', 'Gulzar', 'Lateef', 'Scheherazade New', 'Rakkas', 'Jomhuria', 'Vibes', 'Blaka', 'El Messiri', 'Kufam', 'Lalezar', 'Katibeh'],
   bodyAr: ['IBM Plex Sans Arabic', 'Tajawal', 'Noto Naskh Arabic', 'Amiri'],
-  namesEn: ['Cormorant Garamond', 'Playfair Display', 'Great Vibes', 'Italiana', 'Cinzel'],
+  namesEn: ['Cormorant Garamond', 'Playfair Display', 'Great Vibes', 'Parisienne', 'Allura', 'Pinyon Script', 'Bodoni Moda', 'Italiana', 'Cinzel'],
   bodyEn: ['EB Garamond', 'Cormorant Garamond', 'Playfair Display'],
 };
 export const ICON_NAMES = [['toast', 'نخب'], ['cake', 'كيكة'], ['bouquet', 'ورد'], ['car', 'سيارة'], ['dinner', 'عشاء'], ['shoes', 'رقص'], ['sparkler', 'ألعاب نارية'], ['moon', 'هلال'], ['dallah', 'دلّة'], ['bukhoor', 'بخور'], ['dates', 'تمر'], ['oud', 'عود']];
@@ -84,13 +86,15 @@ export function normalize(d) {
   (d.schedule ||= []).forEach((c) => { c.title = o(c.title); });
   (d.venues ||= []).forEach((v) => { v.name = o(v.name); v.address = o(v.address); v.date ||= ''; });
   d.og ||= { title: '', description: '', image: '' }; d.rsvp ||= { endpoint: '', deadline: '', maxPlusOnes: 1 };
-  d.palette ||= {}; d.fonts ||= {}; d.assets ||= {}; d.motion ||= {}; d.musicCfg ||= {}; d.synth ||= {}; d.guests ||= {}; d.event ||= 'wedding'; d.lang ||= ['ar', 'en'];
+  d.palette ||= {}; d.fonts ||= {}; d.assets ||= {}; d.motion ||= {}; d.musicCfg ||= {}; d.synth ||= {}; d.nameStyle ||= {}; d.guests ||= {}; d.event ||= 'wedding'; d.lang ||= ['ar', 'en'];
   d.sections ||= SECTIONS.map((s) => s[0]); d.couple ||= {}; ['bride', 'groom', 'brideAr', 'groomAr'].forEach((k) => (d.couple[k] ||= ''));
   return d;
 }
 
 const D = (o) => o;
 export const THEME_DEFAULTS = {
+  watercolor: D({ paper: '#faf3f0', paper2: '#f1e0dc', ink: '#5b3f45', inkSoft: '#7d5d62', accent: '#d9a9a4', gold: '#9d7660', heroInk: '#7d4f55', dark: '#2b1d27', darkInk: '#f6e7df', ic1: '#e3a3a8', ic2: '#9fb7d1', ic3: '#cdaa7d', ic4: '#f1d3cf', envA: '#fdf8f5', envB: '#efddd8', ribbon1: '#e6b8b8', ribbon2: '#cf9a9d' }),
+  impasto: D({ paper: '#f3eef0', paper2: '#e2dce6', ink: '#26324d', inkSoft: '#4f5a78', accent: '#2d56a3', gold: '#9a5f38', heroInk: '#1f2a4a', dark: '#1c2420', darkInk: '#e8ecea', ic1: '#c4573e', ic2: '#2d56a3', ic3: '#d9b45a', ic4: '#9fb59a', envA: '#f4efe7', envB: '#e1d9cc', ribbon1: '#ffffff', ribbon2: '#dcd5e6' }),
   mediterranean: D({ paper: '#f8f3ea', paper2: '#efe6d8', ink: '#34345c', inkSoft: '#5d5a82', accent: '#b49bd3', gold: '#b08d4e', heroInk: '#2f2f66', dark: '#0f2a27', darkInk: '#f4ead6', ic1: '#e9a0b6', ic2: '#7fa3cf', ic3: '#d6b25e', ic4: '#c9b5e3', envA: '#fbf6ec', envB: '#efe4d3', ribbon1: '#ffffff', ribbon2: '#efe8f7' }),
   'kuwaiti-heritage': D({ paper: '#f5ecda', paper2: '#ead9b8', ink: '#4a1a24', inkSoft: '#7a4a4f', accent: '#9b2335', gold: '#a87a2c', heroInk: '#fff1d6', dark: '#0c1530', darkInk: '#f7e9c8', ic1: '#a02a3d', ic2: '#1d2a52', ic3: '#c99a3c', ic4: '#e1b983', envA: '#f7ecd6', envB: '#e8d5b0', ribbon1: '#8e1f33', ribbon2: '#6a1424' }),
   garden: D({ paper: '#f6f8ef', paper2: '#e9eedb', ink: '#2f4a3c', inkSoft: '#5b7566', accent: '#8fb39a', gold: '#b3925a', heroInk: '#2c4a3a', dark: '#11271d', darkInk: '#f1efdc', ic1: '#f0a99a', ic2: '#7fa88a', ic3: '#d9b25e', ic4: '#cfe3cf', envA: '#fbf8ee', envB: '#ece6d2', ribbon1: '#f4c6b4', ribbon2: '#e0a08a' }),

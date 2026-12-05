@@ -24,9 +24,9 @@ export function publishable(project) {
   return { json: d, files };
 }
 
-function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
-const assetUrl = (d, n) => d.assets?.[n] ? (/^(data|blob|https?):/.test(d.assets[n]) ? d.assets[n] : BASE + d.assets[n].replace(/^\//, '')) : `${BASE}themes/${d.theme}/${n}.svg`;
-const cover = (x, img, W, H, ay = 0.5) => { const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (W - w) / 2, (H - h) * ay, w, h); };
+export function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+export const assetUrl = (d, n) => d.assets?.[n] ? (/^(data|blob|https?):/.test(d.assets[n]) ? d.assets[n] : BASE + d.assets[n].replace(/^\//, '')) : `${BASE}themes/${d.theme}/${n}.svg`;
+export const cover = (x, img, W, H, ay = 0.5) => { const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (W - w) / 2, (H - h) * ay, w, h); };
 
 /** static share card (PNG) from the same artwork/fonts as the live invitation */
 export async function renderCard(d, lang, W, H) {

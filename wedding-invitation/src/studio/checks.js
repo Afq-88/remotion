@@ -3,6 +3,8 @@ const lum = (hex) => { const m = /^#?([\da-f]{6})$/i.exec(hex || ''); if (!m) re
 export const contrast = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == null) return null; const [hi, lo] = x > y ? [x, y] : [y, x]; return (hi + 0.05) / (lo + 0.05); };
 
 const BASE = {
+  watercolor: { paper: '#faf3f0', ink: '#5b3f45', inkSoft: '#7d5d62', gold: '#9d7660', dark: '#2b1d27', darkInk: '#f6e7df' },
+  impasto: { paper: '#f3eef0', ink: '#26324d', inkSoft: '#4f5a78', gold: '#9a5f38', dark: '#1c2420', darkInk: '#e8ecea' },
   mediterranean: { paper: '#f8f3ea', ink: '#34345c', inkSoft: '#5d5a82', gold: '#b08d4e', dark: '#0f2a27', darkInk: '#f4ead6' },
   'kuwaiti-heritage': { paper: '#f5ecda', ink: '#4a1a24', inkSoft: '#7a4a4f', gold: '#a87a2c', dark: '#0c1530', darkInk: '#f7e9c8' },
   garden: { paper: '#f6f8ef', ink: '#2f4a3c', inkSoft: '#5b7566', gold: '#b3925a', dark: '#11271d', darkInk: '#f1efdc' },

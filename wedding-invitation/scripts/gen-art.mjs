@@ -458,8 +458,87 @@ function royal() {
   write(T, 'venue.svg', svg(W, H, v, 5));
 }
 
+
+/* ===================================================================== */
+/*  THEME 5 — WATERCOLOR BLOOM (blush + powder blue washes, line-art botanicals) */
+/*  THEME 6 — IMPASTO COAST (oil-paint cobalt coast, terracotta villages)         */
+const IMP = `<filter id="imp" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".018 .05" numOctaves="4" seed="7" result="n"/><feDiffuseLighting in="n" lighting-color="#ffffff" surfaceScale="2.8" result="l"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="1.28" k2="0" k3="0" k4="0"/></filter>`;
+const WCF = (id) => `<filter id="wc" x="-12%" y="-12%" width="124%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="4" seed="${id}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="46" result="d"/><feGaussianBlur in="d" stdDeviation="7"/></filter>`;
+const wash = (r, W, H, cols, n, rmin, rmax, op = 0.5) => { let s = ''; for (let i = 0; i < n; i++) s += `<path d="${blob(r, r() * W, r() * H, rmin + r() * (rmax - rmin), (rmin + r() * (rmax - rmin)) * 0.8, 0.3, 7)}" fill="${pick(r, cols)}" opacity="${f(op * (0.4 + r() * 0.8))}"/>`; return s; };
+/** hand-drawn botanical sprig: stem + outlined leaves + tiny outlined blooms */
+const sprig = (r, x, y, ang, len, col = '#a08880', sw = 2.6, bloom = '#c99f98') => {
+  const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, bend = len * 0.28 * (r() - 0.5), cx = x + dx * len * 0.5 + nx * bend, cy = y + dy * len * 0.5 + ny * bend, ex = x + dx * len, ey = y + dy * len;
+  let o = `<path d="M${f(x)} ${f(y)}Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  const n = 7 + Math.floor(r() * 4);
+  for (let i = 1; i <= n; i++) {
+    const t = i / (n + 1), px = (1 - t) ** 2 * x + 2 * (1 - t) * t * cx + t * t * ex, py = (1 - t) ** 2 * y + 2 * (1 - t) * t * cy + t * t * ey, side = i % 2 ? 1 : -1, a = ang + side * (0.9 + r() * 0.3), L = (30 + r() * 20) * (1 - t * 0.45), lx = Math.cos(a), ly = Math.sin(a), px2 = -ly, py2 = lx;
+    o += `<path d="M${f(px)} ${f(py)}Q${f(px + lx * L * 0.5 + px2 * L * 0.3)} ${f(py + ly * L * 0.5 + py2 * L * 0.3)} ${f(px + lx * L)} ${f(py + ly * L)}Q${f(px + lx * L * 0.5 - px2 * L * 0.3)} ${f(py + ly * L * 0.5 - py2 * L * 0.3)} ${f(px)} ${f(py)}Z" fill="none" stroke="${col}" stroke-width="${sw * 0.8}" stroke-linejoin="round"/>`;
+    if (r() < 0.28) { const bx = px + lx * L * 1.1, by = py + ly * L * 1.1; for (let k = 0; k < 5; k++) { const q = (k / 5) * Math.PI * 2; o += `<circle cx="${f(bx + Math.cos(q) * 7)}" cy="${f(by + Math.sin(q) * 7)}" r="6" fill="none" stroke="${bloom}" stroke-width="${sw * 0.8}"/>`; } o += `<circle cx="${f(bx)}" cy="${f(by)}" r="2.6" fill="${bloom}"/>`; }
+  }
+  return o + `<g transform="translate(${f(ex)} ${f(ey)})">${[0, 1, 2, 3, 4].map((k) => `<circle cx="${f(Math.cos((k / 5) * 6.283) * 9)}" cy="${f(Math.sin((k / 5) * 6.283) * 9)}" r="7.5" fill="none" stroke="${bloom}" stroke-width="${sw * 0.9}"/>`).join('')}<circle r="3.4" fill="${bloom}"/></g>`;
+};
+
+function watercolor() {
+  const T = 'watercolor', W = 1080, H = 1920;
+  let r = rng(401);
+  let sky = `<defs>${WCF(3)}${grad('sk', [[0, '#fbf3f0'], [0.55, '#f6e6e1'], [1, '#f3dcd8']])}</defs><rect width="${W}" height="${H}" fill="url(#sk)"/><g filter="url(#wc)">${wash(r, W, H * 0.8, ['#ecd3d0', '#f4e1da', '#d6e2ee', '#f8e8df'], 14, 120, 360, 0.26)}</g><rect width="${W}" height="${H}" filter="url(#grain1)" opacity=".35"/>`;
+  write(T, 'hero-sky.svg', svg(W, H, sky, 1));
+  r = rng(411);
+  let sc = `<defs>${WCF(5)}</defs><g filter="url(#wc)"><circle cx="760" cy="1180" r="150" fill="#f3d4cd" opacity=".55"/>${wash(r, W, 300, ['#e8c4c0', '#d9b6b2'], 6, 200, 460, 0.45).replace(/<path /g, '<path transform="translate(0 1560)" ')}${wash(r, W, 220, ['#cfdcea', '#b9cbe0'], 4, 220, 460, 0.4).replace(/<path /g, '<path transform="translate(0 1480)" ')}</g>`;
+  for (let i = 0; i < 9; i++) sc += `<path d="M${f(80 + r() * 900)} ${f(1100 + r() * 300)}c-9-12-26 4-14 18l14 14 14-14c12-14-5-30-14-18z" fill="none" stroke="#d3a6a6" stroke-width="2" opacity=".75"/>`;
+  write(T, 'hero-scene.svg', svg(W, H, sc, 2));
+  r = rng(421);
+  let fg = '<g>';
+  fg += sprig(r, -10, 260, 0.45, 520) + sprig(r, -10, 900, -0.25, 480) + sprig(r, W + 10, 420, Math.PI - 0.5, 540) + sprig(r, W + 10, 1100, Math.PI + 0.3, 500) + sprig(r, 120, H + 10, -1.15, 560) + sprig(r, W - 120, H + 10, -Math.PI + 1.15, 540);
+  write(T, 'hero-fore.svg', svg(W, H, fg + '</g>', 3));
+  r = rng(431);
+  let fr = `<g>`; const FW = 900, FH = 1200;
+  fr += sprig(r, 40, 120, 0.7, 380) + sprig(r, FW - 40, 120, Math.PI - 0.7, 380) + sprig(r, 40, FH - 120, -0.7, 380) + sprig(r, FW - 40, FH - 120, -Math.PI + 0.7, 380) + `<rect x="64" y="64" width="${FW - 128}" height="${FH - 128}" rx="34" fill="none" stroke="#d7b4ae" stroke-width="2" opacity=".9"/>`;
+  write(T, 'frame.svg', svg(FW, FH, fr + '</g>', 4));
+  r = rng(441);
+  let cl = `<defs>${WCF(8)}${grad('cs', [[0, '#e6eef7'], [0.5, '#f7ebe8'], [1, '#f1dcd8']])}</defs><rect width="1600" height="2000" fill="url(#cs)"/><g filter="url(#wc)">${wash(r, 1600, 2000, ['#ffffff', '#cfdcea', '#f1d3cf'], 26, 160, 380, 0.55)}</g><rect width="1600" height="2000" filter="url(#grain5)" opacity=".28"/>`;
+  write(T, 'clouds.svg', svg(1600, 2000, cl, 5, '', ' preserveAspectRatio="none"'));
+  r = rng(451);
+  let v = `<defs>${WCF(9)}${grad('vd', [[0, '#3a2736'], [0.6, '#2b1d27'], [1, '#1c1219']])}</defs><rect width="${W}" height="${H}" fill="url(#vd)"/><g filter="url(#wc)" opacity=".55">${wash(r, W, H * 0.55, ['#6b4a5c', '#4a3447', '#7a5a68'], 9, 140, 320, 0.4)}</g>`;
+  for (let i = 0; i < 70; i++) v += `<circle cx="${f(r() * W)}" cy="${f(r() * 620)}" r="${f(1 + r() * 2)}" fill="#f6e7df" opacity="${f(0.25 + r() * 0.5)}"/>`;
+  v += sprig(r, -10, 1500, -0.2, 520, '#8e6e78', 2.2, '#c9a1a3') + sprig(r, W + 10, 1500, Math.PI + 0.2, 520, '#8e6e78', 2.2, '#c9a1a3');
+  write(T, 'venue.svg', svg(W, H, v, 6));
+}
+
+function impasto() {
+  const T = 'impasto', W = 1080, H = 1920;
+  let r = rng(501);
+  let sky = `<defs>${IMP}${grad('sk', [[0, '#2c5db3'], [0.5, '#7fa6dc'], [1, '#f1e3df']])}</defs><rect width="${W}" height="${H}" fill="url(#sk)"/><g filter="url(#imp)">`;
+  for (let i = 0; i < 22; i++) sky += cloud(r, r() * W, 120 + i * 80 + r() * 60, 300 + r() * 380, pick(r, ['#ffffff', '#f5e4ea', '#d9cfe8', '#f3e1d3']), 0.78);
+  write(T, 'hero-sky.svg', svg(W, H, sky + '</g>', 1));
+  r = rng(511);
+  const house = (x, y, w, h) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${pick(r, ['#f0d9b8', '#e8b98a', '#d98f6a', '#f6ecd9', '#e3a47c', '#efc9a2'])}"/><path d="M${f(x - 5)} ${f(y)}L${f(x + w / 2)} ${f(y - h * 0.4)}L${f(x + w + 5)} ${f(y)}Z" fill="${pick(r, ['#b4553a', '#c4673f', '#9d4a35'])}"/><rect x="${f(x + w * 0.3)}" y="${f(y + h * 0.3)}" width="${f(w * 0.2)}" height="${f(h * 0.35)}" fill="#3b3a4a" opacity=".7"/>`;
+  let sc = `<defs>${IMP}${grad('sea', [[0, '#1f4a9c'], [1, '#2f6ec4']])}</defs><g filter="url(#imp)">`;
+  sc += `<rect y="1240" width="${W}" height="${H - 1240}" fill="url(#sea)"/>` + strokes(r, W, 700, ['#7fb0e6', '#ffffff', '#1a3d85'], 50, 0.35).replace(/<path /g, '<path transform="translate(0 1260)" ');
+  sc += `<path d="M-40 1500C100 1380 220 1300 380 1180C470 1110 560 1150 640 1250C500 1360 420 1500 300 1920H-40Z" fill="#8a7f4f"/><path d="M${W + 40} 1560C900 1440 820 1380 720 1300C680 1260 760 1160 900 1180C1000 1200 1050 1180 ${W + 40} 1150Z" fill="#7a7348"/>`;
+  for (let row = 0; row < 7; row++) for (let c = 0; c < 6; c++) { const x = 70 + c * 85 + row * 12 + r() * 20, y = 1280 + row * 70 + c * 22 - r() * 10; if (x < 600 - row * 20) sc += house(x, y, 56 + r() * 26, 48 + r() * 24); }
+  for (let i = 0; i < 8; i++) { const x = 560 + r() * 440, y = 1330 + r() * 480; sc += `<path d="M${f(x)} ${f(y)}l22 0l-11 -38zM${f(x + 2)} ${f(y - 6)}l-26 0l13 -34z" fill="#ffffff" opacity=".92"/>`; }
+  write(T, 'hero-scene.svg', svg(W, H, sc + '</g>', 2));
+  r = rng(521);
+  const ro = { wood: '#3d3b2f', leaves: ['#2f4a3a', '#3d5f49', '#587a5c'], flowers: ['#ffffff', '#f7e9ef', '#f3d3d9'], ctr: '#e9c46a', size: 34, petals: 5 };
+  let fg = `<defs>${IMP}</defs><g filter="url(#imp)">` + branch(r, [-20, 120], [250, 90], [520, 280], { ...ro, w: 9, n: 16 }) + branch(r, [W + 20, 140], [W - 250, 110], [W - 500, 320], { ...ro, w: 9, n: 15 }) + branch(r, [-20, H - 40], [220, H - 300], [470, H - 140], { ...ro, w: 9, n: 14 }) + branch(r, [W + 20, H - 60], [W - 220, H - 320], [W - 480, H - 130], { ...ro, w: 9, n: 14 });
+  write(T, 'hero-fore.svg', svg(W, H, fg + '</g>', 3));
+  write(T, 'frame.svg', floralFrame(531, { flowers: ro.flowers, leaves: ro.leaves, ctr: '#e9c46a', tile: ['#2a52a0', '#ffffff'], fruit: null, size: 34 }));
+  r = rng(541);
+  let cl = `<defs>${IMP}${grad('cs', [[0, '#6f95d3'], [0.5, '#d9cfe8'], [1, '#f3e1d3']])}</defs><rect width="1600" height="2000" fill="url(#cs)"/><g filter="url(#imp)">`;
+  for (let i = 0; i < 30; i++) { const x = r() * 1600, y = 80 + r() * 1840, w = 360 + r() * 360; for (const dx of [-1600, 0, 1600]) cl += cloud(rng(i * 13 + 3), x + dx, y, w, pick(r, ['#ffffff', '#f5e4ea', '#d9cfe8']), 0.8); }
+  write(T, 'clouds.svg', svg(1600, 2000, cl + '</g>', 4, '', ' preserveAspectRatio="none"'));
+  r = rng(551);
+  let v = `<defs>${IMP}${grad('vd', [[0, '#1d2a26'], [0.6, '#151e1b'], [1, '#0d1412']])}</defs><rect width="${W}" height="${H}" fill="url(#vd)"/><g filter="url(#imp)" opacity=".9">${strokes(r, W, H * 0.6, ['#2f4a42', '#3a5a50', '#26403a'], 18, 0.5)}`;
+  for (let i = 0; i < 60; i++) v += `<circle cx="${f(r() * W)}" cy="${f(r() * 500)}" r="${f(1 + r() * 2)}" fill="#e8ecea" opacity="${f(0.25 + r() * 0.5)}"/>`;
+  for (let i = 0; i < 26; i++) v += house(60 + r() * 880, 1000 + r() * 260, 50 + r() * 40, 50 + r() * 40).replace(/fill="#[0-9a-f]{6}"/g, 'fill="#2a3a36"');
+  write(T, 'venue.svg', svg(W, H, v + '</g>', 5));
+}
+
 mediterranean();
 kuwaiti();
 garden();
 royal();
+watercolor();
+impasto();
 console.log('Artwork written to', root);

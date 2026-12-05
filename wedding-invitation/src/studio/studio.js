@@ -7,6 +7,9 @@ import gsap from 'gsap';
 import QRCode from 'qrcode';
 import { createAudio, audioFor, MOODS, KEYS } from '../lib/audio.js';
 import { putMusic, getMusic, delMusic } from './blobstore.js';
+import { kashida } from '../lib/text.js';
+import { renderVideo, canRecord, RATIOS } from './video.js';
+import { DEFAULT_BIZ, SLIDES, renderSlide, copyKit } from './marketing.js';
 import { gallery, applyConcept, tweak, TWEAKS, ideaPack } from './ideas.js';
 import { runChecks } from './checks.js';
 import { review, rankDirections, applyDirection, directionPreview, buildPalette, SCHEMES, PAIRINGS, KICKERS } from './director.js';
@@ -36,7 +39,7 @@ function modal(title, html, wire) {
 /* ------------------------------------------------------------------ state */
 const DB_KEY = 'invitation-studio.v1';
 let db = { current: null, projects: [] };
-const S = { gen: { seed: 7, lock: {} }, idea: 3, gal: [], mus: null, aud: null, tone: '', pl: { color: '#b49bd3', scheme: 'analogous', mood: 'light' }, rev: [], tab: 'hub', plang: 'ar', ptoken: '', device: 'phone', ready: false, hist: [], hi: -1, lastSnap: '', jsonOpen: false };
+const S = { vid: { seconds: 12, ratio: 'story', music: true, cta: '', busy: false, p: 0, res: null }, slides: null, gen: { seed: 7, lock: {} }, idea: 3, gal: [], mus: null, aud: null, tone: '', pl: { color: '#b49bd3', scheme: 'analogous', mood: 'light' }, rev: [], tab: 'hub', plang: 'ar', ptoken: '', device: 'phone', ready: false, hist: [], hi: -1, lastSnap: '', jsonOpen: false };
 const cur = () => db.projects.find((p) => p.id === db.current);
 const D = () => cur().data;
 const DEVICES = { phone: [390, 844, 'جوال'], small: [360, 740, 'جوال صغير'], tablet: [768, 1024, 'تابلت'], desk: [1100, 700, 'حاسوب'] };
@@ -93,7 +96,7 @@ function restore() { cur().data = normalize(JSON.parse(S.hist[S.hi])); S.lastSna
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { if (e.target.matches('input,textarea') && !e.shiftKey) return; e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 
 /* ------------------------------------------------------------------ rail & panels */
-const TABS = [['hub', '🚀', 'غرفة الإنتاج'], ['basics', '🏠', 'الأساسيات'], ['create', '✨', 'المصمم الإبداعي'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['music', '🎵', 'الموسيقى'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
+const TABS = [['hub', '🚀', 'غرفة الإنتاج'], ['basics', '🏠', 'الأساسيات'], ['create', '✨', 'المصمم الإبداعي'], ['letters', '🔤', 'الحروف والأسماء'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['music', '🎵', 'الموسيقى'], ['video', '🎞', 'فيديو الدعوة'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['market', '📣', 'التسويق'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
 function renderRail() {
   const issues = runChecks(D()).filter((c) => c.level !== 'info').length;
   $('#rail').innerHTML = TABS.map(([id, ic, name]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}" aria-label="${name}"><i>${ic}</i><span>${name}</span>${id === 'checks' && issues ? `<em>${issues}</em>` : ''}${id === 'director' ? `<em class="sc">${review(D()).overall}</em>` : ''}</button>`).join('');
@@ -161,6 +164,37 @@ const PANELS = {
     const upload = card('ملفك الموسيقي', `${M?.url ? `<div class="mfile"><b>${esc(M.name)}</b><small>${(M.size / 1048576).toFixed(1)}MB · ${M.dur ? M.dur.toFixed(0) + ' ثانية' : ''}</small><button class="btn sm ghost" data-act="mudel">حذف</button></div><canvas id="wave" width="640" height="110" aria-label="شكل الموجة — اضغط لتحديد نقطة البدء"></canvas><p class="hint">اضغط على الموجة لاختيار نقطة بدء المقطع.</p>${sl('start', 'نقطة البدء (ثانية)', 0, Math.max(1, Math.floor(M.dur || 60)), mc.start || 0, (v) => `${Math.round(v)}s`, 'data-mc')}` : ''}<label class="btn ${M?.url ? 'ghost' : 'solid'}">${M?.url ? 'استبدال الملف' : '📁 اختر ملفاً (MP3 / M4A / WAV)'}<input type="file" accept="audio/*" data-mfile hidden></label><p class="hint">الحد الأقصى ١٠ ميجابايت — يُفضَّل MP3 بجودة 128kbps لسرعة التحميل على الجوال. استخدم موسيقى تملك حقوقها أو مرخّصة؛ المسؤولية عليك.</p>`);
     const common = card('التحكّم بالصوت', `${sl('volume', 'مستوى الصوت', 0.1, 1, mc.volume ?? 0.9, (v) => `${Math.round(v * 100)}٪`, 'data-mc')}${sl('fade', 'ظهور تدريجي (ثانية)', 0.1, 2, mc.fade ?? 1.5, (v) => `${(+v).toFixed(1)}s`, 'data-mc')}${file ? `<label class="sw-line"><input type="checkbox" data-mc="loop" ${mc.loop === false ? '' : 'checked'}><span>إعادة التشغيل تلقائياً</span></label>` : ''}<div class="btns" style="margin-top:.7rem"><button class="btn solid" data-act="mupreview">${S.aud?.playing ? '⏸ إيقاف' : '▶ استمع'}</button></div><p class="hint">الموسيقى لا تبدأ إلا بعد لمسة الضيف للظرف (قاعدة المتصفحات) ويستطيع كتمها من الزر العائم.</p>`);
     return card('مصدر الموسيقى', src, 'تُحفظ مع المشروع وتُضاف تلقائياً إلى حزمة التصدير.') + (file ? upload : composer) + common;
+  },
+
+  letters() {
+    const d = D(), ns = d.nameStyle, single = SINGLE_HOST.has(d.event), P = { ...THEME_DEFAULTS[d.theme], ...Object.fromEntries(Object.entries(d.palette || {}).filter(([, v]) => v)) };
+    const A = d.couple.brideAr || 'سارة', B = single ? '' : d.couple.groomAr || 'أحمد', fa = d.fonts.namesAr || (d.theme === 'kuwaiti-heritage' || d.theme === 'royal-night' ? 'Reem Kufi' : 'Aref Ruqaa');
+    const pv = `<div class="lpv" style="background:${P.paper};color:${P.heroInk};--ns:${ns.scale ?? 1};--nls:${ns.spacing ?? 0}em;--ntilt:${ns.tilt ?? 0}deg"><div class="names" data-layout="${ns.layout || 'stack'}" style="font-family:'${fa}',serif"><span>${esc(kashida(A, ns.kashida | 0))}</span>${B ? `<i class="amp" style="color:${P.gold}">&amp;</i><span>${esc(kashida(B, ns.kashida | 0))}</span>` : ''}</div></div>`;
+    const fcard = (k, list, sample) => `<div class="fgrid">${list.map((f) => `<button class="fc ${d.fonts[k] === f ? 'on' : ''}" data-act="lfont" data-k="${k}" data-v="${f}"><b style="font-family:'${f}',serif">${esc(sample)}</b><small>${f}</small></button>`).join('')}</div>`;
+    const r = (k, n, min, max, step, v, fmt) => `<label class="sl"><span>${n} <b data-out="${k}">${fmt(v)}</b></span><input type="range" data-ns="${k}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
+    return card('معاينة الاسم', pv + `<div class="chips">${[['stack', 'عمودي'], ['offset', 'متدرّج (فني)'], ['inline', 'أفقي']].map(([k, n]) => `<button class="chip btn-chip ${(ns.layout || 'stack') === k ? 'on' : ''}" data-act="nslayout" data-k="${k}"><span>${n}</span></button>`).join('')}</div>`, 'هكذا يظهر الاسم في غلاف الدعوة. التخطيط «المتدرّج» يعطي طابع الشعار المرسوم.') +
+      card('ضبط الحروف', `${r('kashida', 'تمطيط الحروف (الكشيدة)', 0, 3, 1, ns.kashida | 0, (v) => ['بدون', 'خفيف', 'متوسط', 'كامل'][v | 0])}${r('scale', 'حجم الاسم', 0.7, 1.4, 0.05, ns.scale ?? 1, (v) => `${Math.round(v * 100)}٪`)}${r('spacing', 'تباعد الحروف (إنجليزي)', -0.04, 0.2, 0.01, ns.spacing ?? 0, (v) => `${(+v).toFixed(2)}em`)}${r('tilt', 'ميلان', -6, 6, 0.5, ns.tilt ?? 0, (v) => `${v}°`)}<label class="sw-line"><input type="checkbox" data-ns="ink" ${ns.ink ? 'checked' : ''}><span>كتابة بالحبر: يظهر الاسم كأنه يُكتب (من اليمين لليسار)</span></label><label class="f" style="margin-top:.7rem"><span>لون الاسم</span><input type="color" data-pal="heroInk" value="${P.heroInk}" style="height:38px;padding:2px"></label>`) +
+      card('خطوط الأسماء العربية', fcard('namesAr', FONTS.namesAr, kashida(A, ns.kashida | 0)), 'اختر خطاً بشخصية: الرقعة والنسخ للرومانسية، الكوفي للتراث، والخطوط الثقيلة للمرح. (تتحمّل الخطوط من Google عند توفر الإنترنت).') +
+      card('خطوط الأسماء الإنجليزية', fcard('namesEn', FONTS.namesEn, d.couple.bride || 'Sara')) +
+      card('قواعد المصمم في الحروف', `<ul class="princ"><li><b>خطّان فقط:</b> واحد للأسماء (فيه شخصية) وواحد للنص (هادئ). لا تخلط ثلاثة.</li><li><b>التباين في الحجم:</b> الاسم أكبر من التاريخ بـ٣–٥ أضعاف لتصير النظرة الأولى واضحة.</li><li><b>الكشيدة:</b> مع الأسماء القصيرة (٣–٥ أحرف) تعطي حضوراً شعارياً؛ تجنّبها مع الأسماء الطويلة.</li><li><b>الحبر:</b> مناسب للخطوط المخطوطة (رقعة، ثلث) فقط.</li></ul>`);
+  },
+  video() {
+    const v = S.vid, d = D(), ok = canRecord();
+    const chips = (k, list, cur) => `<div class="chips">${list.map(([val, n]) => `<button class="chip btn-chip ${cur === val ? 'on' : ''}" data-act="vopt" data-k="${k}" data-v="${val}"><span>${n}</span></button>`).join('')}</div>`;
+    const res = v.res ? `<video controls playsinline src="${v.res.url}" style="width:100%;max-height:420px;background:#000;border-radius:12px"></video><div class="btns" style="margin-top:.6rem"><button class="btn solid" data-act="vdl">⬇️ تنزيل ${v.res.ext.toUpperCase()} (${(v.res.size / 1048576).toFixed(1)}MB)</button></div><p class="hint">${v.res.ext === 'webm' ? 'الصيغة WebM: تعمل على أندرويد وكروم، ولواتساب على آيفون حوّلها إلى MP4 (CloudConvert / CapCut).' : 'صيغة MP4 جاهزة لواتساب وإنستغرام.'}</p>` : '';
+    return card('إعدادات الفيديو', `<p class="hint">يركّب الفيديو من لوحات الدعوة نفسها: طبقات متحركة ببطء، ظهور الأسماء، التاريخ والمكان، مع موسيقى الدعوة. يُسجَّل لحظياً داخل المتصفح (يستغرق نفس مدة الفيديو).</p><h4 class="gh">الأبعاد</h4>${chips('ratio', Object.entries(RATIOS).map(([k, r]) => [k, r[2]]), v.ratio)}<h4 class="gh">المدة</h4>${chips('seconds', [[8, '٨ ثوانٍ'], [12, '١٢ ثانية'], [16, '١٦ ثانية']], v.seconds)}<label class="sw-line"><input type="checkbox" data-vid="music" ${v.music ? 'checked' : ''}><span>أضف موسيقى الدعوة (من تبويب الموسيقى)</span></label><label class="f" style="margin-top:.7rem"><span>عبارة الختام (اختياري)</span><input data-vid="cta" value="${esc(v.cta)}" placeholder="افتح دعوتك من الرابط"></label><div class="btns"><button class="btn solid" data-act="vmake" ${v.busy || !ok ? 'disabled' : ''}>${v.busy ? `جارٍ التسجيل… ${Math.round(v.p * 100)}٪` : '🎬 اصنع الفيديو'}</button></div>${v.busy ? `<div class="bar"><i style="width:${v.p * 100}%"></i></div>` : ''}${ok ? '' : '<p class="badb">المتصفح لا يدعم تسجيل الفيديو — استخدم Chrome أو Edge أو Safari حديثاً.</p>'}`) + (res ? card('النتيجة', res) : '') + card('نصائح للنشر', `<ul class="princ"><li><b>ستوري/ريلز ٩:١٦</b> أفضل مقاس للانتشار، والمنشور ٤:٥ للمعرض.</li><li>أرسل الفيديو مع <b>رابط الدعوة التفاعلية</b> — الفيديو يُشوّق والدعوة تُكمل.</li><li>للمقاطع الأطول أو الأنيميشن الاحترافي استخدم الفيديو كمعاينة وأكمل في CapCut.</li></ul>`);
+  },
+  market() {
+    const b = (cur().priv.biz ||= clone(DEFAULT_BIZ)), kit = copyKit(b, D()), lines = (a, f) => a.map(f).join('\n');
+    const f = (k, n, ph = '') => `<label class="f"><span>${n}</span><input data-biz="${k}" value="${esc(b[k])}" placeholder="${ph}"></label>`;
+    const ta = (k, n, rows, text, ph) => `<label class="f"><span>${n}</span><textarea data-bizlist="${k}" rows="${rows}" placeholder="${ph}">${esc(text)}</textarea></label>`;
+    const slides = S.slides ? `<div class="slides">${SLIDES.map(([k, n]) => `<figure><img src="${S.slides[k]}" alt="${n}"><figcaption>${n}</figcaption></figure>`).join('')}</div><div class="btns"><button class="btn solid" data-act="bizzip">⬇️ تنزيل كل الشرائح (ZIP)</button></div>` : '';
+    return card('بيانات متجرك', `<div class="grid2">${f('brand', 'اسم المتجر')}${f('handle', 'حساب إنستغرام', '@brand')}${f('whatsapp', 'واتساب', '+965…')}${f('currency', 'العملة')}</div>${f('lead', 'مدة التسليم')}${f('cta', 'عبارة الطلب')}${ta('services', 'الخدمات والأسعار (اسم | سعر)', 4, lines(b.services, (x) => `${x.n} | ${x.p}`), 'بطاقة | 5')}${ta('additions', 'الإضافات (اسم | سعر)', 4, lines(b.additions, (x) => `${x.n} | ${x.p}`), 'عدسة سناب | 5')}${ta('faq', 'أسئلة مكررة (سؤال | جواب)', 4, lines(b.faq, (x) => `${x.q} | ${x.a}`), 'كم المدة؟ | ٧ أيام')}${ta('steps', 'خطوات الطلب (سطر لكل خطوة)', 4, b.steps.join('\n'), '')}<p class="hint">الأسعار أمثلة قابلة للتعديل — ضع أسعارك الحقيقية.</p>`) +
+      card('شرائح الكاروسيل', `<p class="hint">تُرسم بألوان وخطوط تصميمك الحالي ليكون متجرك بهوية واحدة. (١٠٨٠×١٣٥٠ — مقاس إنستغرام)</p><button class="btn solid" data-act="bizrender">🖼 ولّد الشرائح</button>${slides}`) +
+      card('جمل الخطاف (أول ثانية)', `<div class="chips">${kit.hooks.map((h) => `<button class="chip btn-chip" data-act="cp" data-t="${esc(h)}"><span>${esc(h)}</span></button>`).join('')}</div>`, 'اضغط لنسخ الجملة ووضعها نصاً أعلى الريل.') +
+      card('شروحات جاهزة', kit.captions.map((c) => `<textarea class="code" readonly rows="6">${esc(c)}</textarea><button class="btn sm" data-act="cp" data-t="${esc(c)}">نسخ</button>`).join('<hr class="sp">')) +
+      card('سيناريو الريل (١٥ ثانية)', `<ol class="steps">${kit.shots.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><h4 class="gh">قواعد ريل ناجح</h4><ul class="princ">${kit.tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`, 'مستوحى من أسلوب الريلز الأكثر انتشاراً في هذا المجال: لقطة جوال حقيقية بإضاءة دافئة، خطاف نصي قصير، موسيقى آلية، وتمرير بطيء.') +
+      card('خطة محتوى أسبوعية', `<div class="plan">${kit.plan.map(([dd, t]) => `<div><b>${dd}</b><span>${esc(t)}</span></div>`).join('')}</div>`);
   },
   director() {
     const d = D(), r = review(d); S.rev = r.items;
@@ -276,6 +310,10 @@ function onInput(t) {
   if (t.dataset.sec) { const on = new Set(d.sections); t.checked ? d.sections.push(t.dataset.sec) : (d.sections = d.sections.filter((k) => k !== t.dataset.sec)); return commit(true); }
   if (t.dataset.priv) { cur().priv[t.dataset.priv] = t.value; return saveDb(); }
   if (t.dataset.lab) { lab[t.dataset.lab] = t.value; return; }
+  if (t.dataset.ns) { const k = t.dataset.ns; d.nameStyle[k] = t.type === 'checkbox' ? t.checked : Number(t.value); const o = t.parentElement.querySelector('[data-out]'); if (o) { const v = +t.value; o.textContent = k === 'kashida' ? ['بدون', 'خفيف', 'متوسط', 'كامل'][v] : k === 'scale' ? `${Math.round(v * 100)}٪` : k === 'spacing' ? `${v.toFixed(2)}em` : `${v}°`; } commit(); if (S.tab === 'letters') { const pvEl = $('.lpv'); if (pvEl) { pvEl.outerHTML = PANELS.letters().match(/<div class="lpv"[\s\S]*?<\/div><\/div>/)[0]; } } return; }
+  if (t.dataset.vid) { S.vid[t.dataset.vid] = t.type === 'checkbox' ? t.checked : t.value; return; }
+  if (t.dataset.biz) { const b = (cur().priv.biz ||= clone(DEFAULT_BIZ)); b[t.dataset.biz] = t.value; return saveDb(); }
+  if (t.dataset.bizlist) { const b = (cur().priv.biz ||= clone(DEFAULT_BIZ)), k = t.dataset.bizlist, rows = t.value.split('\n').map((x) => x.trim()).filter(Boolean); b[k] = k === 'steps' ? rows : rows.map((r) => { const [a1, a2] = r.split('|').map((x) => x.trim()); return k === 'faq' ? { q: a1, a: a2 || '' } : { n: a1, p: a2 || '' }; }); S.slides = null; return saveDb(); }
   if (t.dataset.done) { cur().priv.done ||= {}; cur().priv.done[t.dataset.done] = t.checked; saveDb(); return renderPanel(); }
   if (t.dataset.syn || t.dataset.mc) {
     const grp = t.dataset.syn ? d.synth : d.musicCfg, k = t.dataset.syn || t.dataset.mc;
@@ -315,6 +353,28 @@ $('#panel').addEventListener('click', async (e) => {
   else if (a === 'pal') { d.palette = clone(PALETTES[i].v); commit(true); }
   else if (a === 'palreset') { delete d.palette[k]; commit(true); } else if (a === 'slotreset') { delete d.assets[k]; commit(true); }
   else if (a === 'secup' || a === 'secdown') { const j = d.sections.indexOf(k); swap(d.sections, j, a === 'secup' ? j - 1 : j + 1); commit(true); }
+  else if (a === 'lfont') { d.fonts[k] = b.dataset.v; commit(true); }
+  else if (a === 'nslayout') { d.nameStyle.layout = k; commit(true); }
+  else if (a === 'vopt') { S.vid[k] = k === 'seconds' ? +b.dataset.v : b.dataset.v; renderPanel(); }
+  else if (a === 'vdl') download(`${d.slug}-video.${S.vid.res.ext}`, S.vid.res.blob);
+  else if (a === 'vmake') {
+    const v = S.vid; v.busy = true; v.p = 0; v.res = null; renderPanel();
+    try {
+      const out = await renderVideo(d, { lang: S.plang, seconds: v.seconds, ratio: v.ratio, music: v.music, cta: v.cta, musicUrl: d.musicCfg.source === 'file' ? S.mus?.url || '' : '', onProgress: (p) => { v.p = p; const i = $('#panel .bar i'); if (i) i.style.width = p * 100 + '%'; const bt = $('[data-act=vmake]'); if (bt) bt.textContent = `جارٍ التسجيل… ${Math.round(p * 100)}٪`; } });
+      v.res = { ...out, url: URL.createObjectURL(out.blob), size: out.blob.size }; toast('الفيديو جاهز ✓');
+    } catch (err) { toast('تعذّر إنشاء الفيديو: ' + err.message, 'err'); }
+    v.busy = false; renderPanel();
+  }
+  else if (a === 'bizrender') {
+    b.disabled = true; b.textContent = 'جارٍ الرسم…'; const biz = cur().priv.biz; S.slides = {}; S.slideBlobs = {};
+    for (const [kk] of SLIDES) { const blob = await renderSlide(kk, biz, d); S.slideBlobs[kk] = blob; S.slides[kk] = URL.createObjectURL(blob); }
+    renderPanel(); toast('جاهزة ✓');
+  }
+  else if (a === 'bizzip') {
+    const { zipSync, strToU8 } = await import('fflate'), out = {}; for (const [kk, n] of SLIDES) out[`${SLIDES.findIndex((x) => x[0] === kk) + 1}-${kk}.png`] = new Uint8Array(await S.slideBlobs[kk].arrayBuffer());
+    const kit = copyKit(cur().priv.biz, d); out['captions.txt'] = strToU8(kit.captions.join('\n\n----------\n\n') + '\n\n' + kit.hooks.join('\n'));
+    download(`${d.slug}-marketing.zip`, new Blob([zipSync(out)], { type: 'application/zip' }));
+  }
   else if (a === 'gen-new') { S.gen.seed = Math.floor(Math.random() * 1e6); renderPanel(); }
   else if (a === 'lock') { S.gen.lock[k] = !S.gen.lock[k]; renderPanel(); }
   else if (a === 'gen-apply') { applyConcept(d, S.gal[i], S.gen.lock); commit(true); push({ reset: true, envelope: true }); toast('طُبّق التصميم ✓ — يمكنك التراجع ↶'); }

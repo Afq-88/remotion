@@ -1,0 +1,287 @@
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { L, UI, num } from './i18n.js';
+import { asset, THEMES } from './themes.js';
+import { icon, ORNAMENT, DIVIDER } from './lib/icons.js';
+import { calendarEvent, googleUrl, downloadIcs } from './lib/calendar.js';
+import { celebrate } from './lib/petals.js';
+
+gsap.registerPlugin(ScrollTrigger);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function createApp({ data: d, lang: initialLang, guest, token, audio, root, onLang }) {
+  let lang = initialLang, ctx, lenis, tick;
+  const th = THEMES[d.theme];
+  const img = (n, cls = '', extra = '') => `<img class="${cls}" src="${asset(d.theme, n)}" alt="" decoding="async" ${extra}/>`;
+  const nm = (k) => (lang === 'ar' ? d.couple[k + 'Ar'] : d.couple[k]);
+  const fmt = (iso, o) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { ...o, timeZone: d.tz }).format(new Date(iso));
+  const dateLong = (iso) => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const timeOnly = (iso) => fmt(iso, { hour: 'numeric', minute: '2-digit' });
+  const coupleTitle = () => (lang === 'ar' ? `زفاف ${nm('bride')} و${nm('groom')}` : `${nm('bride')} & ${nm('groom')}'s Wedding`);
+
+  const visibleVenues = () => d.venues.filter((v) => !guest || guest.audience === 'all' || v.audience === 'all' || v.audience === guest.audience);
+  const maxSeats = () => Math.max(1, guest ? guest.seats : 1 + (d.rsvp.maxPlusOnes ?? 0));
+  const storeKey = `rsvp:${d.slug}:${token || 'open'}`;
+  const saved = () => { try { return JSON.parse(localStorage.getItem(storeKey)); } catch { return null; } };
+
+  /* ------------------------------ templates ------------------------------ */
+  const nameSpan = (s) => (lang === 'en' ? [...s].map((c) => `<span class="ch">${esc(c)}</span>`).join('') : esc(s));
+  const hero = () => `
+  <section class="hero" id="top" aria-label="${esc(coupleTitle())}">
+    <div class="layer l-sky">${img('hero-sky')}</div>
+    <div class="layer l-scene">${img('hero-scene')}</div>
+    <div class="layer l-fore">${img('hero-fore')}</div>
+    <div class="hero-text">
+      <p class="kicker">${UI[lang].invite}</p>
+      <h1 class="names"><span class="n n1" data-t="${esc(nm('bride'))}">${nameSpan(nm('bride'))}</span><span class="amp" aria-hidden="true">&amp;</span><span class="n n2">${nameSpan(nm('groom'))}</span></h1>
+      <p class="hero-date">${dateLong(d.date)}</p>
+      <p class="hero-city">${esc(L(d.city, lang))}</p>
+    </div>
+    <div class="scroll-cue" aria-hidden="true"><i></i></div>
+  </section>`;
+
+  const countdown = () => `
+  <section class="sec count" aria-labelledby="h-count">
+    <h2 id="h-count" class="sec-title">${UI[lang].countdown}</h2>${ORNAMENT}
+    <div class="frame-wrap">${img('frame', 'frame', 'loading="lazy"')}
+      <div class="cells" role="timer" aria-live="off">
+        ${['days', 'hours', 'minutes', 'seconds'].map((k) => `<div class="cell" data-k="${k}"><div class="num"><span>${num(0, lang)}</span></div><small>${UI[lang][k]}</small></div>`).join('')}
+      </div>
+      <p class="count-done" hidden></p>
+    </div>
+  </section>`;
+
+  const story = () => `
+  <section class="sec story" aria-labelledby="h-story">
+    <div class="clouds" aria-hidden="true"><div class="track" style="background-image:url('${asset(d.theme, 'clouds')}')"></div></div>
+    <div class="story-in"><h2 id="h-story" class="sec-title">${UI[lang].story}</h2>
+    ${d.story.map((c, i) => `${i ? DIVIDER : ORNAMENT}<article class="chap"><h3>${esc(L(c.title, lang))}</h3><p>${esc(L(c.text, lang))}</p></article>`).join('')}</div>
+  </section>`;
+
+  const day = () => `
+  <section class="sec day" aria-labelledby="h-day">
+    <h2 id="h-day" class="sec-title">${UI[lang].day}</h2>${ORNAMENT}
+    <ol class="tl">
+      <svg class="tl-line" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0V100" pathLength="1" vector-effect="non-scaling-stroke"/></svg>
+      ${d.schedule.map((s) => `<li class="tl-item"><div class="tl-ico">${icon(s.icon || th.defaultIcon)}</div><i class="tl-dot"></i><div class="tl-txt"><time>${timeOnly(`${d.date.slice(0, 10)}T${s.time}:00${d.date.slice(19)}`)}</time><h3>${esc(L(s.title, lang))}</h3></div></li>`).join('')}
+    </ol>
+  </section>`;
+
+  const venueCard = (v) => {
+    const ev = calendarEvent({ title: coupleTitle(), start: v.date || d.date, location: `${L(v.name, lang)}, ${L(v.address, lang)}`, details: UI[lang].invite });
+    return `<article class="venue" data-aud="${v.audience}" data-start="${esc(v.date || d.date)}">
+      <p class="v-kind">${UI[lang][v.audience] || UI[lang].all}</p><h3>${esc(L(v.name, lang))}</h3>
+      <p class="v-addr">${esc(L(v.address, lang))}</p><p class="v-when">${dateLong(v.date || d.date)} · ${timeOnly(v.date || d.date)}</p>
+      <div class="v-btns"><a class="btn" href="${esc(v.mapsUrl)}" target="_blank" rel="noopener">${UI[lang].map}</a>
+        <div class="cal"><button class="btn ghost" type="button" aria-expanded="false">${UI[lang].calendar}</button>
+          <div class="cal-menu"><a href="${esc(googleUrl(ev))}" target="_blank" rel="noopener">${UI[lang].gcal}</a><button type="button" data-ics>${UI[lang].ics}</button></div></div></div>
+    </article>`;
+  };
+  const celebration = () => `
+  <section class="sec dark celeb" aria-labelledby="h-cel" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 40%,var(--dark) 85%),url('${asset(d.theme, 'venue')}')">
+    <svg class="gold-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="1.5" y="0.8" width="97" height="98.4" pathLength="1" vector-effect="non-scaling-stroke"/><rect x="3.5" y="1.8" width="93" height="96.4" pathLength="1" vector-effect="non-scaling-stroke" class="inner"/></svg>
+    <div class="celeb-in"><h2 id="h-cel" class="sec-title">${UI[lang].celebration}</h2>${ORNAMENT}
+      ${visibleVenues().map(venueCard).join('')}
+      ${d.dressCode ? `<p class="dress"><span>${UI[lang].dress}</span>${esc(L(d.dressCode, lang))}</p>` : ''}
+    </div>
+  </section>`;
+
+  const rsvp = () => `
+  <section class="sec rsvp" id="rsvp" aria-labelledby="h-rsvp">
+    <h2 id="h-rsvp" class="sec-title">${UI[lang].rsvp}</h2>${ORNAMENT}
+    ${d.rsvp.deadline ? `<p class="lead">${UI[lang].rsvpLead} ${fmt(d.rsvp.deadline + 'T12:00:00Z', { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : ''}
+    <div class="rsvp-body"></div>
+  </section>`;
+
+  const monogram = () => {
+    const a = [...nm('bride')][0], b = [...nm('groom')][0];
+    return `<svg class="mono" viewBox="0 0 120 120" role="img" aria-label="${esc(coupleTitle())}"><circle cx="60" cy="60" r="56" fill="none" stroke="var(--gold)" stroke-width="1.2"/><circle cx="60" cy="60" r="50" fill="none" stroke="var(--gold)" stroke-width=".6" stroke-dasharray="2 4"/><text x="60" y="70" text-anchor="middle" class="mono-t">${esc(a)}<tspan class="mono-a" dx="4" dy="-2">&amp;</tspan><tspan dx="4" dy="2">${esc(b)}</tspan></text></svg>`;
+  };
+  const footer = () => `
+  <footer class="sec foot"><div class="foot-in">${monogram()}<p>${UI[lang].footer}</p><button class="btn ghost lang-btn" type="button">${UI[lang].lang}</button></div></footer>`;
+
+  const fab = () => `<button class="fab" type="button" aria-label="${UI[lang].music}" aria-pressed="${audio.playing}"><span class="eq"><i></i><i></i><i></i><i></i></span></button>`;
+
+  /* ------------------------------ RSVP logic ------------------------------ */
+  function renderRsvp(box) {
+    const rec = saved();
+    if (rec) return renderResult(box, rec, false);
+    const n = maxSeats();
+    box.innerHTML = `<form class="form" novalidate>
+      <label><span>${UI[lang].name}</span><input name="name" required autocomplete="name" value="${esc(guest?.name || '')}" /></label>
+      <fieldset class="seg"><legend class="sr">${UI[lang].rsvp}</legend>
+        <label><input type="radio" name="att" value="yes" checked /><span>${UI[lang].yes}</span></label>
+        <label><input type="radio" name="att" value="no" /><span>${UI[lang].no}</span></label></fieldset>
+      <label class="seats-l"><span>${UI[lang].seats}</span><select name="seats">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${num(i + 1, lang).replace(/^[0٠]/, '')}</option>`).join('')}</select></label>
+      <label><span>${UI[lang].message}</span><textarea name="message" rows="3" maxlength="400"></textarea></label>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <p class="err" role="alert" hidden>${UI[lang].error}</p>
+      <button class="btn solid" type="submit">${UI[lang].send}</button></form>`;
+    const f = box.querySelector('form');
+    const seatsL = f.querySelector('.seats-l');
+    f.addEventListener('change', () => { seatsL.hidden = f.att.value === 'no'; });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (f.website.value) return;
+      if (!f.name.value.trim()) { f.name.focus(); f.name.classList.add('bad'); return; }
+      const rec = { slug: d.slug, token: token || '', name: f.name.value.trim(), attending: f.att.value === 'yes', seats: f.att.value === 'yes' ? Number(f.seats.value) : 0, message: f.message.value.trim(), lang, ts: new Date().toISOString() };
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = UI[lang].sending;
+      try {
+        const ep = d.rsvp.endpoint;
+        if (!ep || ep.includes('GOOGLE_APPS_SCRIPT_URL')) { console.info('[demo] RSVP (no endpoint configured):', rec); await new Promise((r) => setTimeout(r, 700)); }
+        else await fetch(ep, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) });
+        rec.pid = rec.token || 'g' + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(storeKey, JSON.stringify(rec));
+        renderResult(box, rec, true);
+      } catch (err) { console.error(err); f.querySelector('.err').hidden = false; btn.disabled = false; btn.textContent = UI[lang].send; }
+    });
+  }
+
+  async function renderResult(box, rec, fresh) {
+    const u = UI[lang];
+    box.innerHTML = `<div class="result"><p class="thanks">${rec.attending ? u.thanks : u.thanksNo}</p>
+      ${rec.attending ? `<div class="pass" id="pass"><div class="pass-top"><span>${u.pass}</span>${ORNAMENT}</div>
+        <p class="pass-names">${esc(nm('bride'))} <em>&amp;</em> ${esc(nm('groom'))}</p><p class="pass-date">${dateLong(d.date)} · ${timeOnly(d.date)}</p>
+        <canvas class="qr" width="180" height="180" aria-label="QR"></canvas>
+        <dl><div><dt>${u.passFor}</dt><dd>${esc(rec.name)}</dd></div><div><dt>${u.admit}</dt><dd>${num(rec.seats, lang).replace(/^[0٠]/, '')}</dd></div></dl>
+        <button class="btn solid save" type="button">${u.save}</button></div>` : ''}
+      <button class="btn ghost redo" type="button">${u.edit}</button></div>`;
+    box.querySelector('.redo').addEventListener('click', () => { localStorage.removeItem(storeKey); renderRsvp(box); });
+    if (fresh) { celebrate(d.theme === 'kuwaiti-heritage' ? 'smoke' : 'petals'); gsap.from(box.querySelector('.result'), { y: 30, opacity: 0, duration: 1, ease: 'expo.out' }); }
+    if (!rec.attending) return;
+    const payload = `INV|${d.slug}|${rec.pid || rec.token}|${rec.seats}`;
+    const QR = (await import('qrcode')).default;
+    await QR.toCanvas(box.querySelector('.qr'), payload, { width: 180, margin: 1, color: { dark: '#24243a', light: '#ffffff' } });
+    const btn = box.querySelector('.save');
+    btn.addEventListener('click', async () => {
+      const blob = await passPng(rec, payload, QR);
+      const file = new File([blob], `${d.slug}-pass.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: u.pass }); btn.textContent = u.saved; return; } catch { /* cancelled */ } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
+      btn.textContent = u.saved;
+    });
+  }
+
+  async function passPng(rec, payload, QR) {
+    await document.fonts?.ready;
+    const W = 1080, H = 1560, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const cs = getComputedStyle(root.querySelector('.rsvp')), v = (k) => cs.getPropertyValue(k).trim();
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, v('--paper')); g.addColorStop(1, v('--paper2')); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = v('--gold'); x.lineWidth = 3; x.strokeRect(40, 40, W - 80, H - 80); x.lineWidth = 1; x.strokeRect(58, 58, W - 116, H - 116);
+    x.textAlign = 'center'; x.direction = lang === 'ar' ? 'rtl' : 'ltr';
+    const disp = lang === 'ar' ? v('--names-font') : 'Cormorant Garamond';
+    x.fillStyle = v('--gold'); x.font = `500 44px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'Cormorant Garamond'}, serif`; x.fillText(UI[lang].pass, W / 2, 170);
+    x.fillStyle = v('--ink'); x.font = `${lang === 'ar' ? '' : 'italic '}120px ${disp}, serif`; x.fillText(`${nm('bride')} & ${nm('groom')}`, W / 2, 360);
+    x.font = `40px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'EB Garamond'}, serif`; x.fillStyle = v('--ink-soft'); x.fillText(dateLong(d.date), W / 2, 450); x.fillText(timeOnly(d.date), W / 2, 508);
+    const qc = document.createElement('canvas'); await QR.toCanvas(qc, payload, { width: 560, margin: 2, color: { dark: '#24243a', light: '#ffffff' } });
+    x.fillStyle = '#fff'; x.fillRect(W / 2 - 310, 590, 620, 620); x.drawImage(qc, W / 2 - 280, 620);
+    x.fillStyle = v('--ink'); x.font = `600 62px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'Cormorant Garamond'}, serif`; x.fillText(rec.name, W / 2, 1320);
+    x.fillStyle = v('--ink-soft'); x.font = `40px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'EB Garamond'}, serif`; x.fillText(`${UI[lang].admit}: ${num(rec.seats, lang).replace(/^[0٠]/, '')}`, W / 2, 1396);
+    return new Promise((r) => c.toBlob(r, 'image/png'));
+  }
+
+  /* ------------------------------ animation ------------------------------ */
+  function startCountdown() {
+    const target = new Date(d.date).getTime(), cells = Object.fromEntries([...root.querySelectorAll('.cell')].map((c) => [c.dataset.k, c.querySelector('.num')]));
+    const done = root.querySelector('.count-done'), cellsBox = root.querySelector('.cells');
+    const set = (k, val) => {
+      const box = cells[k], cur = box.lastElementChild, txt = num(val, lang);
+      if (cur.textContent === txt) return;
+      const nx = document.createElement('span'); nx.textContent = txt; box.append(nx);
+      if (reduce()) { cur.remove(); return; }
+      gsap.fromTo(nx, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: 'power3.out' });
+      gsap.to(cur, { yPercent: -100, opacity: 0, duration: 0.6, ease: 'power3.out', onComplete: () => cur.remove() });
+    };
+    const loop = () => {
+      const diff = target - Date.now();
+      if (diff <= 0) { cellsBox.hidden = true; done.hidden = false; done.textContent = Date.now() - target < 864e5 ? UI[lang].today : UI[lang].after; return; }
+      const s = Math.floor(diff / 1000);
+      set('days', Math.floor(s / 86400)); set('hours', Math.floor(s / 3600) % 24); set('minutes', Math.floor(s / 60) % 60); set('seconds', s % 60);
+    };
+    loop(); tick = setInterval(loop, 1000);
+  }
+
+  function animate() {
+    ctx = gsap.context(() => {
+      const R = reduce();
+      gsap.set('.hero .kicker,.hero .n,.hero .amp,.hero-date,.hero-city,.scroll-cue', { opacity: 0 });
+      if (!R) {
+        // 3-layer parallax
+        const st = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
+        gsap.to('.l-sky', { yPercent: 14, ease: 'none', scrollTrigger: st });
+        gsap.to('.l-scene', { yPercent: 5, ease: 'none', scrollTrigger: st });
+        gsap.to('.l-fore', { yPercent: -12, scale: 1.08, ease: 'none', scrollTrigger: st });
+        gsap.to('.hero-text', { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: st });
+        // frame "breathes"
+        gsap.to('.frame', { scale: 1.018, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+        // section headings & ornaments
+        gsap.utils.toArray('.sec-title,.orn,.lead,.chap,.venue,.dress,.form,.result,.foot-in,.divider').forEach((el) =>
+          gsap.from(el, { y: 36, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' } }));
+        gsap.from('.cell', { y: 30, opacity: 0, stagger: 0.12, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: '.cells', start: 'top 85%' } });
+        // timeline draws itself
+        gsap.fromTo('.tl-line path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.tl', start: 'top 65%', end: 'bottom 70%', scrub: 0.6 } });
+        gsap.utils.toArray('.tl-item').forEach((it, i) => {
+          const dir = i % 2 ? 1 : -1, tr = { trigger: it, start: 'top 82%', toggleActions: 'play none none reverse' };
+          gsap.from(it.querySelector('.tl-ico'), { scale: 0.2, rotate: 18 * dir, opacity: 0, duration: 0.9, ease: 'back.out(1.9)', scrollTrigger: tr });
+          gsap.from(it.querySelector('.tl-txt'), { x: 30 * dir, opacity: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: tr });
+          gsap.from(it.querySelector('.tl-dot'), { scale: 0, duration: 0.5, ease: 'back.out(3)', scrollTrigger: tr });
+        });
+        // gold ornamental frame draws on scroll
+        gsap.fromTo('.gold-frame rect', { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: '.celeb', start: 'top 60%', end: 'center 50%', scrub: 0.8 } });
+      } else {
+        gsap.set('.gold-frame rect', { strokeDashoffset: 0 }); gsap.set('.tl-line path', { strokeDashoffset: 0 });
+      }
+    }, root);
+  }
+
+  function playHero() {
+    const R = reduce(), tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    const names = root.querySelectorAll('.hero .n'), en = lang === 'en';
+    tl.to('.hero .kicker', { opacity: 1, y: 0, duration: 1 }, 0.1);
+    if (R) { tl.to('.hero .n,.hero .amp,.hero-date,.hero-city,.scroll-cue', { opacity: 1, duration: 0.8 }, 0.2); return tl; }
+    names.forEach((n, i) => {
+      gsap.set(n, { opacity: 1 });
+      if (en) tl.fromTo(n.querySelectorAll('.ch'), { opacity: 0, filter: 'blur(12px)', y: 14 }, { opacity: 1, filter: 'blur(0px)', y: 0, stagger: 0.07, duration: 1.1, ease: 'expo.out' }, 0.3 + i * 0.9);
+      // Arabic letters must stay joined, so reveal each name as one shaped unit (wipe + blur-to-sharp)
+      else tl.fromTo(n, { clipPath: 'inset(0 0 0 100%)', filter: 'blur(14px)', y: 10 }, { clipPath: 'inset(0 0 0 0%)', filter: 'blur(0px)', y: 0, duration: 1.5, ease: 'expo.out', clearProps: 'clipPath' }, 0.3 + i * 0.9);
+    });
+    tl.fromTo('.hero .amp', { opacity: 0, scale: 0.4, rotate: -40 }, { opacity: 1, scale: 1, rotate: 0, duration: 1.2, ease: 'back.out(2)' }, 0.9)
+      .fromTo('.hero-date,.hero-city', { opacity: 0, y: 18 }, { opacity: 1, y: 0, stagger: 0.2, duration: 1 }, 2.1)
+      .to('.scroll-cue', { opacity: 1, duration: 1 }, 2.8);
+    return tl;
+  }
+
+  function wire() {
+    root.querySelectorAll('.cal > button').forEach((b) => b.addEventListener('click', () => { const o = b.parentElement.classList.toggle('open'); b.setAttribute('aria-expanded', o); }));
+    root.querySelectorAll('[data-ics]').forEach((b) => b.addEventListener('click', () => {
+      const v = b.closest('.venue'), i = [...root.querySelectorAll('.venue')].indexOf(v), vn = visibleVenues()[i];
+      downloadIcs(calendarEvent({ title: coupleTitle(), start: vn.date || d.date, location: `${L(vn.name, lang)}, ${L(vn.address, lang)}`, details: UI[lang].invite }), d.slug);
+    }));
+    root.querySelector('.lang-btn').addEventListener('click', () => onLang());
+    root.querySelector('.fab').addEventListener('click', () => audio.toggle());
+    renderRsvp(root.querySelector('.rsvp-body'));
+    startCountdown();
+  }
+
+  function mount() {
+    clearInterval(tick); ctx?.revert();
+    root.innerHTML = `<main>${hero()}${countdown()}${story()}${day()}${celebration()}${rsvp()}</main>${footer()}${fab()}`;
+    animate(); wire();
+    root.querySelector('.fab').classList.toggle('on', audio.playing);
+    if (!lenis && !reduce()) {
+      lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+      lenis.on('scroll', ScrollTrigger.update);
+      gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+    }
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+  }
+  audio.on((p) => root.querySelector('.fab')?.classList.toggle('on', p));
+
+  return {
+    mount, playHero,
+    setLang(l) { lang = l; const y = scrollY; mount(); playHero().progress(1); scrollTo(0, y); },
+    lock(on) { document.documentElement.classList.toggle('locked', on); on ? lenis?.stop() : lenis?.start(); },
+  };
+}

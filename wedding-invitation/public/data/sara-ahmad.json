@@ -1,0 +1,42 @@
+{
+  "slug": "sara-ahmad",
+  "theme": "mediterranean",
+  "lang": ["ar", "en"],
+  "defaultLang": "ar",
+  "couple": { "bride": "Sara", "groom": "Ahmad", "brideAr": "سارة", "groomAr": "أحمد" },
+  "date": "2027-04-24T19:30:00+03:00",
+  "city": { "ar": "الكويت", "en": "Kuwait" },
+  "story": [
+    { "title": { "ar": "أول لقاء", "en": "The First Hello" },
+      "text": { "ar": "كانت صدفة بسيطة في مقهى صغير على البحر، ضحكة وكوب قهوة، وحسّينا من أول لحظة إن في شي مختلف.", "en": "A small café by the sea, a shared laugh and two cups of coffee. We both felt it from the very first moment." } },
+    { "title": { "ar": "رحلة الأيام", "en": "Our Journey" },
+      "text": { "ar": "سنين من السفر والأحلام والتفاصيل الحلوة، وكل يوم كنا نكتشف إن البيت مو مكان، البيت هو الشخص.", "en": "Years of travel, dreams and little moments. Every day taught us that home is not a place, it is a person." } },
+    { "title": { "ar": "نعم", "en": "She Said Yes" },
+      "text": { "ar": "عند غروب الشمس على الساحل، سألها السؤال اللي كل شي قبله كان يمهّد له، وقالت: نعم.", "en": "At sunset on the coast he asked the question everything before had been leading to, and she said yes." } }
+  ],
+  "schedule": [
+    { "time": "19:30", "title": { "ar": "استقبال الضيوف", "en": "Welcome & Arrivals" }, "icon": "toast" },
+    { "time": "20:15", "title": { "ar": "زفة العروسين", "en": "The Couple's Entrance" }, "icon": "bouquet" },
+    { "time": "21:00", "title": { "ar": "حفل العشاء", "en": "Dinner" }, "icon": "dinner" },
+    { "time": "22:00", "title": { "ar": "قطع الكيكة", "en": "Cake Cutting" }, "icon": "cake" },
+    { "time": "22:30", "title": { "ar": "حلبة الرقص", "en": "Dancing" }, "icon": "shoes" },
+    { "time": "23:45", "title": { "ar": "الألعاب النارية", "en": "Sparkler Send-off" }, "icon": "sparkler" }
+  ],
+  "venues": [
+    { "audience": "women", "name": { "ar": "قاعة الميناء الكبرى", "en": "Al Marina Grand Ballroom" },
+      "address": { "ar": "السالمية، الكويت", "en": "Salmiya, Kuwait" },
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Salmiya+Kuwait", "date": "2027-04-24T19:30:00+03:00" },
+    { "audience": "men", "name": { "ar": "ديوانية العائلة", "en": "Family Diwaniya" },
+      "address": { "ar": "الشعب البحري، الكويت", "en": "Shaab Al Bahri, Kuwait" },
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Shaab+Kuwait", "date": "2027-04-24T20:00:00+03:00" }
+  ],
+  "dressCode": { "ar": "رسمي · ألوان الباستيل مرحّب بها", "en": "Formal · pastel tones welcome" },
+  "music": "/audio/track.mp3",
+  "og": { "title": "دعوة زفاف سارة وأحمد", "description": "تشرفونا بحضوركم · 24 أبريل 2027", "image": "/og/sara-ahmad.png" },
+  "rsvp": { "endpoint": "GOOGLE_APPS_SCRIPT_URL", "deadline": "2027-04-10", "maxPlusOnes": 2 },
+  "guests": {
+    "demo-women": { "name": "أم خالد", "seats": 2, "audience": "women" },
+    "demo-men": { "name": "Khaled Al-Mutairi", "seats": 3, "audience": "men" },
+    "demo-all": { "name": "عائلة الصباح", "seats": 4, "audience": "all" }
+  }
+}

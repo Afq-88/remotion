@@ -1,0 +1,36 @@
+{
+  "slug": "noura-fahad",
+  "theme": "kuwaiti-heritage",
+  "lang": ["ar", "en"],
+  "defaultLang": "ar",
+  "couple": { "bride": "Noura", "groom": "Fahad", "brideAr": "نورة", "groomAr": "فهد" },
+  "date": "2027-05-14T20:00:00+03:00",
+  "city": { "ar": "مدينة الكويت", "en": "Kuwait City" },
+  "story": [
+    { "title": { "ar": "من الديرة", "en": "From the Same Street" },
+      "text": { "ar": "كبرنا في نفس الفريج وما انتبهنا. جمعتنا عزيمة عند الأهل، وصارت الصدفة أحلى حكاية.", "en": "We grew up in the same neighbourhood without noticing. A family gathering brought us together, and chance became our favourite story." } },
+    { "title": { "ar": "قهوة وهيل", "en": "Coffee & Cardamom" },
+      "text": { "ar": "فنجال قهوة عربية، وكلمة طيبة، وعرفنا إن القلب يعرف طريقه.", "en": "A cup of Arabic coffee, a few kind words, and our hearts found their way." } },
+    { "title": { "ar": "الخطوبة", "en": "The Promise" },
+      "text": { "ar": "بحضور الأهل والأحبة، وبمباركة الله، اتفقنا نكمل المشوار سوا.", "en": "Surrounded by family and loved ones, and with God's blessing, we promised to walk the road together." } }
+  ],
+  "schedule": [
+    { "time": "20:00", "title": { "ar": "القهوة والتمر", "en": "Coffee & Dates" }, "icon": "dallah" },
+    { "time": "20:45", "title": { "ar": "البخور وزفة العروس", "en": "Bukhoor & the Bride's Entrance" }, "icon": "bukhoor" },
+    { "time": "21:30", "title": { "ar": "العشاء", "en": "Dinner" }, "icon": "dates" },
+    { "time": "22:30", "title": { "ar": "الفرقة الشعبية", "en": "Live Oud & Folk Music" }, "icon": "oud" },
+    { "time": "23:30", "title": { "ar": "ختام الحفل", "en": "Closing" }, "icon": "moon" }
+  ],
+  "venues": [
+    { "audience": "all", "name": { "ar": "بيت العائلة القديم", "en": "The Heritage Family House" },
+      "address": { "ar": "القبلة، مدينة الكويت", "en": "Qibla, Kuwait City" },
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Qibla+Kuwait+City", "date": "2027-05-14T20:00:00+03:00" }
+  ],
+  "dressCode": { "ar": "الزي التراثي أو الرسمي", "en": "Traditional or formal attire" },
+  "music": "/audio/track.mp3",
+  "og": { "title": "دعوة زفاف نورة وفهد", "description": "تشرفونا بحضوركم · 14 مايو 2027", "image": "/og/noura-fahad.png" },
+  "rsvp": { "endpoint": "GOOGLE_APPS_SCRIPT_URL", "deadline": "2027-05-01", "maxPlusOnes": 1 },
+  "guests": {
+    "demo-family": { "name": "أبو سلمان", "seats": 3, "audience": "all" }
+  }
+}

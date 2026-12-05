@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>لوحة الضيوف · Guest Link Generator</title>
+  <style>
+    :root { --ink:#2d2d4e; --gold:#b08d4e; --paper:#f8f3ea; font-family: system-ui, 'Segoe UI', Tahoma, sans-serif; }
+    * { box-sizing: border-box; } body { margin:0; background:var(--paper); color:var(--ink); line-height:1.6; }
+    main { max-width: 980px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .3rem; } p.sub { margin: 0 0 1.5rem; color:#6c6a88; }
+    .grid { display:grid; gap:1rem; grid-template-columns: 1fr 1fr; } @media (max-width:700px){ .grid{grid-template-columns:1fr;} }
+    label { display:block; font-size:.85rem; color:#6c6a88; margin-bottom:.25rem; }
+    input, textarea, select { width:100%; font:inherit; padding:.7rem .8rem; border:1px solid #cdbf9f; border-radius:10px; background:#fff; color:inherit; }
+    textarea { min-height: 200px; font-family: ui-monospace, monospace; font-size:.9rem; direction:ltr; text-align:left; }
+    button { font:inherit; padding:.75rem 1.4rem; border-radius:999px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; }
+    button.ghost { background:transparent; color:var(--ink); } button:hover { opacity:.88; }
+    .row { display:flex; gap:.6rem; flex-wrap:wrap; margin:1rem 0; }
+    table { width:100%; border-collapse: collapse; margin-top:1rem; font-size:.92rem; background:#fff; border-radius:12px; overflow:hidden; }
+    th, td { padding:.6rem .7rem; text-align:start; border-bottom:1px solid #eee3cc; vertical-align:middle; } th { background:#efe6d8; font-weight:600; }
+    td a { color:#1d7a46; font-weight:600; text-decoration:none; } td code { font-size:.8rem; direction:ltr; display:inline-block; }
+    .hint { font-size:.85rem; color:#6c6a88; } .ok { color:#1d7a46; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🔗 مولّد روابط الضيوف</h1>
+  <p class="sub">الصق قائمة الضيوف ← يولّد رمز فريد لكل ضيف + رابط واتساب جاهز + ملف CSV. <b>لا ترسل هذي الصفحة لأحد</b>.</p>
+  <div class="grid">
+    <div><label for="base">رابط الموقع (Base URL)</label><input id="base" value="https://your-domain.com" dir="ltr" /></div>
+    <div><label for="slug">اسم الدعوة (slug)</label><input id="slug" value="sara-ahmad" dir="ltr" /></div>
+  </div>
+  <label for="msg" style="margin-top:1rem">نص الرسالة — استخدم {name} و {link}</label>
+  <textarea id="msg" style="direction:rtl;text-align:right;min-height:110px;font-family:inherit">حياكم الله {name} 🤍
+يتشرف أهل العروسين بدعوتكم لحضور حفل الزفاف.
+افتحوا دعوتكم الخاصة من هنا:
+{link}</textarea>
+  <label for="list" style="margin-top:1rem">قائمة الضيوف — سطر لكل ضيف: <code>الاسم, عدد المقاعد, الفئة (women/men/all), رقم الجوال (اختياري)</code></label>
+  <textarea id="list" placeholder="أم خالد, 2, women, 96550001111&#10;Khaled Al-Mutairi, 3, men&#10;عائلة الصباح, 4, all"></textarea>
+  <div class="row"><button id="go">✨ ولّد الروابط</button><button id="csv" class="ghost" disabled>⬇️ تحميل CSV</button><button id="json" class="ghost" disabled>📋 نسخ JSON للضيوف</button></div>
+  <p class="hint">انسخ الـ JSON داخل <code>"guests"</code> في ملف <code>public/data/&lt;slug&gt;.json</code> ثم أعد النشر. الرمز يُحفظ في الرابط فقط.</p>
+  <p id="status" class="hint ok"></p>
+  <div style="overflow:auto"><table id="out" hidden><thead><tr><th>#</th><th>الاسم</th><th>المقاعد</th><th>الفئة</th><th>الرمز</th><th>الرابط</th><th>واتساب</th></tr></thead><tbody></tbody></table></div>
+</main>
+<script type="module" src="/src/admin.js"></script>
+</body>
+</html>

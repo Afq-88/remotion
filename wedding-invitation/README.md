@@ -1,0 +1,84 @@
+# 💌 Luxury Digital Wedding Invitation
+
+دعوة زفاف رقمية فاخرة · mobile-first · Vite + vanilla JS · GSAP + ScrollTrigger + Lenis · عربي/English (RTL/LTR)
+
+Two themes ship ready: **`mediterranean`** (الساحل المتوسطي) and **`kuwaiti-heritage`** (التراث الكويتي).
+Every client is **one JSON file** + optional artwork. Guests open `https://your-domain.com/<slug>?g=<token>`.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173/sara-ahmad?g=demo-women   |   /noura-fahad?g=demo-family
+npm run build        # dist/ + one dist/<slug>/index.html per invitation (with its own WhatsApp preview tags)
+```
+
+Admin (guest links): `http://localhost:5173/admin.html` — **don't link it anywhere**; see *Security notes*.
+
+---
+
+## ✅ New client in < 15 minutes
+
+1. **Copy** `public/data/sara-ahmad.json` → `public/data/<new-slug>.json` (slug = lowercase letters, digits, `-`).
+2. **Edit**: `theme`, `couple`, `date` (ISO with offset, e.g. `2027-04-24T19:30:00+03:00`), `story`, `schedule` (icons: `toast cake bouquet car dinner shoes sparkler moon dallah bukhoor dates oud`), `venues` (`audience`: `women|men|all`), `dressCode`, `og`, `rsvp`.
+   Any text can be a plain string or `{ "ar": "...", "en": "..." }`.
+3. **Artwork** (optional): drop painted images into `public/themes/<theme>/` using the same names (below) and set `ext: 'webp'` in `src/themes.js`.
+4. **Guests**: open `/admin.html`, paste the list → copy the JSON into `"guests"` → send the WhatsApp links.
+5. **OG image** (WhatsApp preview): put a 1200×630 PNG/JPG at `public/og/<slug>.png` (or run `npm run og` to auto-compose one from the theme art; needs Playwright).
+6. **Deploy**: `SITE_URL=https://your-domain.com npm run build` → push to Vercel (static, `vercel.json` included). Done.
+
+### `invite.json` essentials
+```jsonc
+{
+  "slug": "sara-ahmad", "theme": "mediterranean", "lang": ["ar","en"], "defaultLang": "ar",
+  "couple": { "bride": "Sara", "groom": "Ahmad", "brideAr": "سارة", "groomAr": "أحمد" },
+  "date": "2027-04-24T19:30:00+03:00",
+  "venues": [{ "audience": "women", "name": {...}, "address": {...}, "mapsUrl": "...", "date": "..." }],
+  "music": "/audio/track.mp3",
+  "rsvp": { "endpoint": "<Apps Script URL>", "deadline": "2027-04-10", "maxPlusOnes": 2 },
+  "guests": { "k7m2qx9a": { "name": "أم خالد", "seats": 2, "audience": "women" } }
+}
+```
+* A guest with `audience: women` sees only women's/`all` venues (and vice-versa). No token → everything is shown.
+* Seats in the RSVP are capped by the guest's `seats` (no token → `1 + maxPlusOnes`).
+
+## 🎨 Artwork (Part A prompts → files)
+The repo includes **procedurally generated placeholder paintings** (`npm run art`) so everything works out of the box. Generate the real ones with your Part A prompts and export with these names (WebP, 1290px wide):
+
+| file | purpose | notes |
+|---|---|---|
+| `hero-sky` / `hero-scene` / `hero-fore` | 3-layer parallax hero **and** the card face inside the envelope | 9:16; scene+fore transparent PNG→WebP |
+| `frame` | floral frame around the countdown | 3:4, transparent centre |
+| `clouds` | drifting background for "Our story" | tiles horizontally |
+| `venue` | dark celebration painting | lower half fades to `--dark` |
+
+Envelope, ribbon, bow, wax seal and the 12 timeline icons are vector (CSS/SVG), coloured from theme variables in `src/style.css`.
+
+## 🔊 Music & sound
+Put a licensed track at `public/audio/track.mp3`. If it's missing, a soft generative harp-and-pad ambience is synthesised with WebAudio (so the demo always has sound). The paper-rustle SFX is synthesised too. Audio starts on the envelope tap (browser gesture rule); the floating button toggles it.
+
+## 📊 RSVP backend (Google Sheets)
+1. Create a Google Sheet → **Extensions → Apps Script** → paste `apps-script/Code.gs`.
+2. **Deploy → New deployment → Web app** · *Execute as:* Me · *Who has access:* Anyone → copy the `/exec` URL.
+3. Paste it in `rsvp.endpoint`. A sheet tab `RSVP` is created automatically (one row per guest token → guests can change their answer).
+4. The browser posts with `mode: 'no-cors'` (Apps Script has no CORS headers), so success = "request sent"; check the sheet while testing. While `endpoint` is still `GOOGLE_APPS_SCRIPT_URL` the form runs in demo mode (logs to console only).
+
+After a "yes", the guest gets an **entry pass** with a QR (`INV|<slug>|<token>|<seats>`) and *Save to Photos* (share sheet on phones, PNG download elsewhere).
+
+## 🧠 Decisions worth knowing
+* **Arabic names are revealed per name, not per letter.** Splitting Arabic into per-letter spans breaks cursive joining, so Arabic uses a right-to-left wipe + blur-to-sharp; English uses true letter-by-letter.
+* **Per-slug OG tags** are baked in at build time (`scripts/build-pages.mjs`) because WhatsApp's crawler doesn't run JavaScript.
+* **Heavy code is lazy**: the envelope (GSAP core + CSS) paints first; ScrollTrigger, Lenis, sections and QR load while the guest looks at the envelope. Fonts load non-blocking.
+* `prefers-reduced-motion`: parallax, Lenis, letter reveals, drawing lines and particles are replaced by plain fades/instant states.
+* Timezone: times are displayed in the wedding's own UTC offset (from `date`), so guests abroad see local-to-venue times.
+
+## 🔐 Security notes
+* The guest list lives in the public JSON → anyone with the URL could read **names/seat counts** of that invitation. Tokens are random and unguessable, but if the list is sensitive keep it out of `guests` and use token-less links with `maxPlusOnes`.
+* `/admin.html` is client-side only (no secrets) but reveals nothing sensitive; still, protect it with Vercel *Password Protection* or delete it from `dist/` before publishing.
+* The QR is **not signed** — treat it as a convenience for door staff cross-checking the sheet, not as tamper-proof ticketing.
+
+## ✔️ QA checklist
+- [ ] 390×844 and 412×915: no horizontal scroll (verified in Chromium emulation, both themes, AR + EN)
+- [ ] Envelope: ribbon → flap → card → full-screen → hero, vibration + rustle + music start
+- [ ] `?g=` greeting, venue filtering, seat cap, RSVP → QR → save, reload keeps the pass
+- [ ] AR ⇄ EN switch keeps scroll position and RTL/LTR flips
+- [ ] Real device: iOS Safari share-sheet "Save Image", Android Chrome download
+- [ ] Lighthouse mobile (Perf ≥ 85, A11y ≥ 95) — run on the deployed URL after swapping in your final WebP art (not measured here)

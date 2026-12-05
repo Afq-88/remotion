@@ -1,0 +1,372 @@
+// Procedural "gouache" placeholder artwork for both themes.
+// Run: npm run art   → writes SVGs into public/themes/<theme>/
+// Replace any file with your Midjourney / Nano Banana export (same name, .webp) and
+// set `ext: 'webp'` for the theme in src/themes.js.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'themes');
+
+const rng = (seed) => () => {
+  seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const f = (n) => Math.round(n * 10) / 10;
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+
+/** closed wobbly blob path */
+function blob(r, cx, cy, rx, ry, wob = 0.18, n = 9) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const k = 1 + (r() - 0.5) * wob * 2;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+  }
+  let d = `M${f((pts[0][0] + pts[n - 1][0]) / 2)} ${f((pts[0][1] + pts[n - 1][1]) / 2)}`;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[(i + 1) % n];
+    d += `Q${f(p[0])} ${f(p[1])} ${f((p[0] + q[0]) / 2)} ${f((p[1] + q[1]) / 2)}`;
+  }
+  return d + 'Z';
+}
+const cloud = (r, cx, cy, w, col, op = 0.55) => {
+  let s = '';
+  for (let i = 0; i < 6; i++) {
+    const x = cx + (r() - 0.5) * w * 0.8, y = cy + (r() - 0.5) * w * 0.12;
+    s += `<path d="${blob(r, x, y, w * (0.16 + r() * 0.14), w * (0.07 + r() * 0.06))}" fill="${col}" opacity="${op}"/>`;
+  }
+  return s;
+};
+const flower = (r, cx, cy, rad, cols, ctr = '#e9c46a', petals = 5) => {
+  const col = pick(r, cols), rot = r() * 72;
+  let s = '';
+  for (let i = 0; i < petals; i++) {
+    const a = rot + (i * 360) / petals;
+    s += `<ellipse cx="${f(cx)}" cy="${f(cy - rad * 0.52)}" rx="${f(rad * 0.4)}" ry="${f(rad * 0.58)}" fill="${col}" opacity=".93" transform="rotate(${f(a)} ${f(cx)} ${f(cy)})"/>`;
+  }
+  return s + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rad * 0.2)}" fill="${ctr}"/>`;
+};
+const leaf = (r, x, y, len, col, ang) =>
+  `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(len * 0.26)}" ry="${f(len * 0.5)}" fill="${col}" opacity=".92" transform="rotate(${f(ang)} ${f(x)} ${f(y)})"/>`;
+
+/** quadratic branch with flowers & leaves along it */
+function branch(r, [x0, y0], [cx, cy], [x1, y1], o) {
+  let s = `<path d="M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}" fill="none" stroke="${o.wood}" stroke-width="${o.w || 6}" stroke-linecap="round"/>`;
+  const N = o.n || 14;
+  for (let i = 1; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    const x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+    const jx = (r() - 0.5) * 60, jy = (r() - 0.5) * 60;
+    s += leaf(r, x + jx * 0.8, y + jy * 0.8, 46 + r() * 30, pick(r, o.leaves), r() * 360);
+    if (r() > 0.25) s += flower(r, x + jx, y + jy, (o.size || 26) * (0.7 + r() * 0.7), o.flowers, o.ctr, o.petals || 5);
+  }
+  return s;
+}
+const palmFrond = (r, x, y, ang, len, col, col2) => {
+  let s = '';
+  const cx = x + Math.cos(ang) * len * 0.5, cy = y + Math.sin(ang) * len * 0.5 - len * 0.25;
+  const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len + len * 0.1;
+  s += `<path d="M${f(x)} ${f(y)}Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}" stroke="${col2}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  for (let i = 1; i < 26; i++) {
+    const t = i / 26, u = 1 - t;
+    const px = u * u * x + 2 * u * t * cx + t * t * ex, py = u * u * y + 2 * u * t * cy + t * t * ey;
+    const tx = 2 * u * (cx - x) + 2 * t * (ex - cx), ty = 2 * u * (cy - y) + 2 * t * (ey - cy);
+    const na = Math.atan2(ty, tx), ll = len * 0.2 * (1 - t * 0.55);
+    for (const side of [-1, 1]) {
+      const la = na + side * (1.0 + t * 0.1);
+      s += `<path d="M${f(px)} ${f(py)}Q${f(px + Math.cos(la) * ll * 0.6)} ${f(py + Math.sin(la) * ll * 0.6 + ll * 0.15)} ${f(px + Math.cos(la) * ll)} ${f(py + Math.sin(la) * ll + ll * 0.4)}" stroke="${col}" stroke-width="${f(5 - t * 3)}" fill="none" stroke-linecap="round"/>`;
+    }
+  }
+  return s;
+};
+
+const defs = (id) => `<defs>
+<filter id="paint${id}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="3" seed="${id}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9"/></filter>
+<filter id="soft${id}"><feGaussianBlur stdDeviation="14"/></filter>
+<filter id="grain${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" result="t"/><feColorMatrix type="matrix" values="0 0 0 0 .4  0 0 0 0 .3  0 0 0 0 .2  0 0 0 .5 0"/></filter>
+</defs>`;
+const svg = (w, h, body, id = 1, extra = '', par = '') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${par}>${defs(id)}${body}${extra}</svg>`;
+const grad = (id, stops, x2 = 0, y2 = 1) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const strokes = (r, W, H, cols, n, op = 0.12) => {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    s += `<path d="${blob(r, r() * W, r() * H, 140 + r() * 380, 6 + r() * 18, 0.25, 6)}" fill="${pick(r, cols)}" opacity="${f(op * (0.5 + r()))}"/>`;
+  }
+  return s;
+};
+const write = (theme, name, content) => {
+  mkdirSync(join(root, theme), { recursive: true });
+  writeFileSync(join(root, theme, name), content);
+};
+
+/* ===================================================================== */
+/*  THEME 1 — MEDITERRANEAN COAST                                         */
+/* ===================================================================== */
+function mediterranean() {
+  const T = 'mediterranean', W = 1080, H = 1920;
+  const pastel = ['#f3c9c0', '#f6e3c4', '#d9c9ec', '#c9dcec', '#f1d6df', '#fbefd9', '#bcd2e8'];
+  const flowers = ['#f4b8c6', '#fbe3e8', '#ffffff', '#e8a0b8'];
+  const leaves = ['#8fae8b', '#a7c4a0', '#6f9a7c'];
+
+  // SKY
+  let r = rng(11);
+  let sky = `<defs>${grad('sk', [[0, '#cdbbe6'], [0.38, '#ead2e6'], [0.62, '#f7d9d6'], [1, '#fbe9cf']])}
+  <radialGradient id="sun" cx=".72" cy=".6" r=".5"><stop offset="0" stop-color="#fff3d0" stop-opacity=".95"/><stop offset="1" stop-color="#fff3d0" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sk)"/><rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+  sky += `<g filter="url(#paint1)">${strokes(r, W, H, ['#ffffff', '#c9b5e3', '#f6c7cf'], 40, 0.16)}`;
+  for (let i = 0; i < 9; i++) sky += cloud(r, r() * W, 160 + i * 150 + r() * 80, 380 + r() * 300, pick(r, ['#ffffff', '#f9dfe6', '#ddd0f0']), 0.5);
+  sky += '</g>';
+  write(T, 'hero-sky.svg', svg(W, H, sky, 1));
+
+  // SCENE — cliff village + sea (sits in lower ~60 %)
+  r = rng(23);
+  let sc = `<defs>${grad('sea', [[0, '#7aa6d2'], [0.5, '#2f5f9a'], [1, '#1c3f70']])}${grad('cliffL', [[0, '#cdb9a6'], [1, '#9c8a82']])}</defs>`;
+  sc += `<g filter="url(#paint2)">`;
+  sc += `<rect x="-20" y="1000" width="${W + 40}" height="${H - 1000 + 20}" fill="url(#sea)"/>`;
+  for (let i = 0; i < 46; i++) sc += `<path d="${blob(r, r() * W, 1040 + r() * 800, 90 + r() * 200, 3 + r() * 6, 0.3, 6)}" fill="${pick(r, ['#ffffff', '#bcd6ee', '#4d7fb8'])}" opacity="${f(0.15 + r() * 0.25)}"/>`;
+  // glittering sun path
+  for (let i = 0; i < 18; i++) sc += `<ellipse cx="${f(720 + (r() - 0.5) * 120)}" cy="${1020 + i * 36}" rx="${f(26 + r() * 40)}" ry="4" fill="#fff0c0" opacity="${f(0.5 - i * 0.02)}"/>`;
+  // distant headland
+  sc += `<path d="M300 1010Q520 930 760 1000T1100 990V1030H300Z" fill="#a9b6d8" opacity=".7"/>`;
+  // houses cascading on cliffs (left & right)
+  const village = (side) => {
+    let s = '';
+    const dir = side === 'L' ? 1 : -1, x0 = side === 'L' ? -40 : W + 40;
+    s += `<path d="M${x0} 700Q${x0 + dir * 300} 760 ${x0 + dir * 420} 1180T${x0 + dir * 520} 1900H${x0}Z" fill="url(#cliffL)"/>`;
+    for (let row = 0; row < 9; row++) {
+      const y = 760 + row * 118 + r() * 20;
+      const span = 190 + row * 38;
+      for (let k = 0; k < 4; k++) {
+        const w = 90 + r() * 50, h = 80 + r() * 50, x = x0 + dir * (20 + k * (span / 4) + r() * 20) - (dir < 0 ? w : 0);
+        const col = pick(r, pastel);
+        s += `<rect x="${f(x)}" y="${f(y - h)}" width="${f(w)}" height="${f(h)}" fill="${col}"/>`;
+        s += `<path d="M${f(x - 8)} ${f(y - h)}L${f(x + w / 2)} ${f(y - h - 26)}L${f(x + w + 8)} ${f(y - h)}Z" fill="${pick(r, ['#d98c78', '#c9795f', '#e0a58f'])}"/>`;
+        s += `<path d="M${f(x + w * 0.2)} ${f(y - h * 0.5)}v-${f(h * 0.22)}a${f(w * 0.1)} ${f(w * 0.1)} 0 0 1 ${f(w * 0.2)} 0v${f(h * 0.22)}z" fill="#5b7fa8" opacity=".85"/>`;
+        s += `<path d="M${f(x + w * 0.62)} ${f(y - h * 0.5)}v-${f(h * 0.22)}a${f(w * 0.1)} ${f(w * 0.1)} 0 0 1 ${f(w * 0.2)} 0v${f(h * 0.22)}z" fill="#5b7fa8" opacity=".85"/>`;
+        if (r() > 0.55) s += `<path d="M${f(x)} ${f(y - 6)}h${f(w)}" stroke="#ffffff" stroke-width="5" opacity=".5"/>`;
+      }
+      // greenery
+      for (let g = 0; g < 4; g++) s += `<path d="${blob(r, x0 + dir * (r() * span), y + 4, 36 + r() * 30, 22 + r() * 14)}" fill="${pick(r, ['#8fae8b', '#a7c4a0', '#6f9a7c'])}"/>`;
+      if (r() > 0.5) s += `<path d="${blob(r, x0 + dir * (r() * span), y - 20, 18, 56, 0.1)}" fill="#4f7a64"/>`; // cypress
+      if (r() > 0.5) s += `<path d="${blob(r, x0 + dir * (r() * span), y - 10, 30, 20)}" fill="#e88aa6" opacity=".9"/>`; // bougainvillea
+    }
+    return s;
+  };
+  sc += village('L') + village('R');
+  // sailboats
+  for (const [bx, by, s] of [[470, 1320, 1], [600, 1190, 0.7], [380, 1460, 1.25], [650, 1500, 0.9]]) {
+    sc += `<g transform="translate(${bx} ${by}) scale(${s})"><path d="M-40 0H40L28 18H-28Z" fill="#f7f1e6"/><path d="M0-8V-96L40-8Z" fill="#ffffff"/><path d="M-4-8V-72L-36-8Z" fill="#f2dfe6"/></g>`;
+  }
+  sc += '</g>';
+  write(T, 'hero-scene.svg', svg(W, H, sc, 2));
+
+  // FOREGROUND — blossoming branches framing the corners
+  r = rng(31);
+  const fo = { wood: '#7b6a5d', leaves, flowers, ctr: '#f1c76a', size: 30 };
+  let fg = `<g filter="url(#paint3)">`;
+  fg += branch(r, [-20, 120], [260, 90], [500, 260], { ...fo, w: 8, n: 16 });
+  fg += branch(r, [-20, 330], [180, 260], [330, 470], { ...fo, n: 9 });
+  fg += branch(r, [W + 20, 80], [W - 260, 120], [W - 480, 330], { ...fo, w: 8, n: 16 });
+  fg += branch(r, [W + 20, 300], [W - 180, 330], [W - 300, 520], { ...fo, n: 9 });
+  const bg = { wood: '#6f5d4d', leaves: ['#7ea58a', '#97b896'], flowers: ['#e0558f', '#ee86b3', '#c43a7c'], ctr: '#f5d36b', size: 36, petals: 4 };
+  fg += branch(r, [-20, H - 40], [220, H - 280], [470, H - 150], { ...bg, w: 9, n: 15 });
+  fg += branch(r, [W + 20, H - 60], [W - 240, H - 300], [W - 520, H - 120], { ...bg, w: 9, n: 15 });
+  fg += '</g>';
+  write(T, 'hero-fore.svg', svg(W, H, fg, 3));
+
+  // FLORAL FRAME for countdown (900 × 1200, empty centre)
+  write(T, 'frame.svg', floralFrame(41, { flowers, leaves, ctr: '#f1c76a', tile: ['#2f5f9a', '#ffffff'], fruit: '#f2b441', wood: '#7b6a5d', size: 34 }));
+
+  // CLOUDS for "Our story" (repeat-x)
+  r = rng(52);
+  let cl = `<defs>${grad('cs', [[0, '#d8c6ee'], [0.5, '#f0d5e6'], [1, '#fbe6dc']])}</defs><rect width="1600" height="2000" fill="url(#cs)"/><g filter="url(#paint4)">${strokes(r, 1600, 2000, ['#ffffff', '#c9b5e3', '#f6c7cf'], 60, 0.18)}`;
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 1600, y = 80 + r() * 1840, w = 360 + r() * 360, c = pick(r, ['#ffffff', '#f9dfe6', '#e3d6f4']);
+    for (const dx of [-1600, 0, 1600]) cl += cloud(rng(i * 7 + 3), x + dx, y, w, c, 0.6);
+  }
+  write(T, 'clouds.svg', svg(1600, 2000, cl + '</g>', 4, '', ' preserveAspectRatio="none"'));
+
+  // DARK VENUE painting
+  r = rng(63);
+  let v = `<defs>${grad('vd', [[0, '#16324a'], [0.45, '#10332f'], [0.72, '#0b2420'], [1, '#07130f']])}
+  <radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd58a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#vd)"/><g filter="url(#paint5)">`;
+  for (let i = 0; i < 70; i++) v += `<circle cx="${f(r() * W)}" cy="${f(r() * 520)}" r="${f(1 + r() * 2.4)}" fill="#fff6dc" opacity="${f(0.3 + r() * 0.6)}"/>`;
+  for (const x of [90, 190, 880, 990]) v += `<path d="${blob(r, x, 760, 46, 300, 0.12)}" fill="#0b2a22"/>`;
+  v += `<ellipse cx="540" cy="1020" rx="300" ry="46" fill="#7d8f95"/><ellipse cx="540" cy="990" rx="230" ry="34" fill="#a9b9bc"/><rect x="522" y="800" width="36" height="200" fill="#8a9ba0"/><ellipse cx="540" cy="800" rx="130" ry="22" fill="#b7c6c8"/><rect x="530" y="660" width="20" height="140" fill="#8a9ba0"/><ellipse cx="540" cy="660" rx="70" ry="14" fill="#c4d2d3"/>`;
+  for (let i = 0; i < 9; i++) v += `<path d="M${540 + (i - 4) * 12} 680q${(i - 4) * 26} 120 ${(i - 4) * 46} 330" stroke="#bfe0ee" stroke-width="3" fill="none" opacity=".55"/>`;
+  v += '</g>';
+  for (let i = 0; i < 32; i++) {
+    const x = 60 + r() * 960, y = 880 + r() * 300;
+    v += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(24 + r() * 26)}" fill="url(#gl)"/>`;
+  }
+  v += `<g filter="url(#paint5)">`;
+  v += branch(r, [-20, 600], [180, 560], [380, 720], { wood: '#4a3a2c', leaves: ['#3f7a62', '#2f6a55'], flowers: ['#e88aa6', '#f4b8c6', '#ffe6ec'], ctr: '#ffd58a', size: 30, n: 16 });
+  v += branch(r, [W + 20, 600], [W - 180, 560], [W - 380, 720], { wood: '#4a3a2c', leaves: ['#3f7a62', '#2f6a55'], flowers: ['#e88aa6', '#f4b8c6', '#ffe6ec'], ctr: '#ffd58a', size: 30, n: 16 });
+  v += `</g><rect y="1100" width="${W}" height="820" fill="url(#vd)" opacity=".0"/>`;
+  write(T, 'venue.svg', svg(W, H, v, 5));
+}
+
+/* floral rectangular frame (shared by both themes with different options) */
+function floralFrame(seed, o) {
+  const W = 900, H = 1200, r = rng(seed);
+  let s = `<g filter="url(#paint6)">`;
+  // tile border
+  const bw = 26, x = 70, y = 70, w = W - 140, h = H - 140;
+  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${o.tile[0]}" stroke-width="${bw}" opacity=".9"/>`;
+  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${o.tile[1]}" stroke-width="${bw - 10}" stroke-dasharray="18 18" opacity=".95"/>`;
+  s += `<rect x="${x + 22}" y="${y + 22}" width="${w - 44}" height="${h - 44}" fill="none" stroke="#c7a15a" stroke-width="2.5"/>`;
+  const edge = (t, side) => {
+    if (side === 0) return [x + t * w, y];
+    if (side === 1) return [x + w, y + t * h];
+    if (side === 2) return [x + (1 - t) * w, y + h];
+    return [x, y + (1 - t) * h];
+  };
+  for (let side = 0; side < 4; side++) {
+    const n = side % 2 ? 22 : 15;
+    for (let i = 0; i <= n; i++) {
+      const [px, py] = edge(i / n, side);
+      const jx = (r() - 0.5) * 70, jy = (r() - 0.5) * 70;
+      s += leaf(r, px + jx, py + jy, 70 + r() * 40, pick(r, o.leaves), r() * 360);
+      s += leaf(r, px - jx * 0.5, py - jy * 0.6, 56 + r() * 30, pick(r, o.leaves), r() * 360);
+    }
+  }
+  for (let side = 0; side < 4; side++) {
+    const n = side % 2 ? 22 : 15;
+    for (let i = 0; i <= n; i++) {
+      const [px, py] = edge(i / n, side);
+      const jx = (r() - 0.5) * 60, jy = (r() - 0.5) * 60;
+      s += flower(r, px + jx, py + jy, o.size * (0.8 + r() * 0.9), o.flowers, o.ctr);
+      if (r() > 0.78 && o.fruit) s += `<circle cx="${f(px - jx)}" cy="${f(py - jy)}" r="${f(15 + r() * 8)}" fill="${o.fruit}"/><circle cx="${f(px - jx - 4)}" cy="${f(py - jy - 4)}" r="5" fill="#fff" opacity=".35"/>`;
+    }
+  }
+  // corner bouquets
+  for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+    for (let i = 0; i < 9; i++) s += flower(r, cx + (r() - 0.5) * 120, cy + (r() - 0.5) * 120, o.size * (1 + r() * 0.9), o.flowers, o.ctr);
+  }
+  return svg(W, H, s + '</g>', 6);
+}
+
+/* ===================================================================== */
+/*  THEME 2 — KUWAITI HERITAGE                                            */
+/* ===================================================================== */
+function kuwaiti() {
+  const T = 'kuwaiti-heritage', W = 1080, H = 1920;
+
+  // SKY — sunset over the Gulf
+  let r = rng(71);
+  let sky = `<defs>${grad('sk', [[0, '#2c2a5a'], [0.25, '#6a3560'], [0.5, '#c4586a'], [0.7, '#eb9a62'], [1, '#f6cf8c']])}
+  <radialGradient id="sun" cx=".3" cy=".62" r=".42"><stop offset="0" stop-color="#fff0b8" stop-opacity=".95"/><stop offset="1" stop-color="#fff0b8" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sk)"/><rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+  sky += `<g filter="url(#paint1)">${strokes(r, W, H, ['#f7c07a', '#9b4a68', '#ffe6a8'], 44, 0.15)}`;
+  for (let i = 0; i < 8; i++) sky += cloud(r, r() * W, 220 + i * 140, 420 + r() * 300, pick(r, ['#f4a77a', '#d27a8a', '#ffd9a0']), 0.4);
+  sky += '</g>';
+  for (let i = 0; i < 50; i++) sky += `<circle cx="${f(r() * W)}" cy="${f(r() * 560)}" r="${f(0.8 + r() * 1.6)}" fill="#fff6dc" opacity="${f(0.2 + r() * 0.6)}"/>`;
+  write(T, 'hero-sky.svg', svg(W, H, sky, 1));
+
+  // SCENE — Gulf, Kuwait Towers, dhows, skyline
+  r = rng(83);
+  let sc = `<defs>${grad('sea', [[0, '#e7a46a'], [0.18, '#a1566a'], [0.6, '#2c3c70'], [1, '#161f45']])}
+  <linearGradient id="tw" x1="0" x2="1"><stop offset="0" stop-color="#6fb7c4"/><stop offset=".5" stop-color="#e8f4f2"/><stop offset="1" stop-color="#4f8f9e"/></linearGradient></defs><g filter="url(#paint2)">`;
+  sc += `<rect x="-20" y="1120" width="${W + 40}" height="${H - 1120 + 20}" fill="url(#sea)"/>`;
+  for (let i = 0; i < 40; i++) sc += `<path d="${blob(r, r() * W, 1150 + r() * 720, 80 + r() * 220, 3 + r() * 5, 0.3, 6)}" fill="${pick(r, ['#ffd9a0', '#5d6aa6', '#f1b27a'])}" opacity="${f(0.15 + r() * 0.25)}"/>`;
+  for (let i = 0; i < 16; i++) sc += `<ellipse cx="${f(330 + (r() - 0.5) * 100)}" cy="${1140 + i * 40}" rx="${f(24 + r() * 46)}" ry="4" fill="#ffe9ae" opacity="${f(0.55 - i * 0.03)}"/>`;
+  // low skyline
+  for (let i = 0; i < 26; i++) {
+    const bx = i * 44 + r() * 10, bh = 40 + r() * 100;
+    sc += `<rect x="${f(bx)}" y="${f(1120 - bh)}" width="${f(30 + r() * 20)}" height="${f(bh)}" fill="#3a2c55" opacity=".9"/>`;
+  }
+  // Kuwait Towers
+  const tower = (x, top, base, sphereY, sr, spire) => {
+    let s = `<path d="M${x - 14} ${base}L${x - 4} ${sphereY + sr}H${x + 4}L${x + 14} ${base}Z" fill="url(#tw)"/>`;
+    s += `<path d="M${x - 4} ${sphereY - sr + 6}L${x - 2} ${top + spire}H${x + 2}L${x + 4} ${sphereY - sr + 6}Z" fill="url(#tw)"/><path d="M${x} ${top + spire}V${top}" stroke="#e8f4f2" stroke-width="3"/>`;
+    s += `<circle cx="${x}" cy="${sphereY}" r="${sr}" fill="url(#tw)"/>`;
+    for (let i = -3; i <= 3; i++) s += `<path d="M${x + i * sr * 0.28} ${sphereY - Math.sqrt(sr * sr - (i * sr * 0.28) ** 2)}V${sphereY + Math.sqrt(sr * sr - (i * sr * 0.28) ** 2)}" stroke="#2f6a7a" stroke-width="2.4" opacity=".6"/>`;
+    return s;
+  };
+  sc += tower(700, 640, 1130, 880, 56, 120) + tower(790, 800, 1130, 960, 38, 90) + tower(850, 1000, 1130, 1060, 16, 30);
+  // dhows
+  const dhow = (x, y, s, col) =>
+    `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-120 0Q-60 36 40 30Q110 26 150-30L120-22Q70 12-10 10Q-70 8-120 0Z" fill="${col}"/><path d="M-110 -2h210" stroke="#d6a04a" stroke-width="3"/><path d="M-6 8V-190" stroke="#2b1b17" stroke-width="5"/><path d="M-2-186L110-30H-2Z" fill="#f0e2c4"/><path d="M-10-150L-92-30H-10Z" fill="#e8d3ac"/></g>`;
+  sc += dhow(240, 1330, 1.1, '#3b2219') + dhow(560, 1220, 0.65, '#2b1b17') + dhow(760, 1500, 1.4, '#4a2a1d');
+  sc += '</g>';
+  write(T, 'hero-scene.svg', svg(W, H, sc, 2));
+
+  // FOREGROUND — palm fronds & desert roses
+  r = rng(91);
+  let fg = '<g filter="url(#paint3)">';
+  const dg = '#1f4a38', dg2 = '#143327';
+  for (const [x, y, a, l] of [[-30, 60, 0.3, 560], [-30, 100, 0.75, 480], [-10, 40, 0.05, 420], [W + 30, 60, Math.PI - 0.3, 560], [W + 30, 100, Math.PI - 0.75, 480], [W + 10, 40, Math.PI - 0.05, 420]])
+    fg += palmFrond(r, x, y, a, l, dg, dg2);
+  const rose = { wood: '#5a3a2a', leaves: ['#4d7a5a', '#6b8f63'], flowers: ['#f2a7b5', '#e9768f', '#fbd3d9'], ctr: '#f6c85f', size: 34, petals: 5 };
+  fg += branch(r, [-20, H - 30], [200, H - 300], [440, H - 130], { ...rose, w: 9, n: 14 });
+  fg += branch(r, [W + 20, H - 40], [W - 220, H - 310], [W - 470, H - 110], { ...rose, w: 9, n: 14 });
+  // jasmine
+  for (let i = 0; i < 18; i++) fg += flower(r, (i < 9 ? 20 : W - 20) + (r() - 0.5) * 200, 520 + r() * 300, 20 + r() * 12, ['#ffffff', '#fff6e2'], '#f6c85f', 6);
+  write(T, 'hero-fore.svg', svg(W, H, fg + '</g>', 3));
+
+  // FRAME — carved wooden door with brass studs + jasmine & desert roses
+  {
+    const FW = 900, FH = 1200, rr = rng(97);
+    let s = `<defs>${grad('wd', [[0, '#6b3a22'], [0.5, '#8a4d2e'], [1, '#5a2f1c']], 1, 0)}</defs><g filter="url(#paint6)">`;
+    s += `<rect x="40" y="40" width="${FW - 80}" height="${FH - 80}" rx="20" fill="none" stroke="url(#wd)" stroke-width="64"/>`;
+    s += `<rect x="40" y="40" width="${FW - 80}" height="${FH - 80}" rx="20" fill="none" stroke="#b3763f" stroke-width="3" stroke-dasharray="2 12" opacity=".7"/>`;
+    s += `<rect x="82" y="82" width="${FW - 164}" height="${FH - 164}" rx="6" fill="none" stroke="#d6a04a" stroke-width="3"/>`;
+    // geometric carving
+    for (let i = 0; i < 28; i++) {
+      const t = i / 28;
+      for (const [px, py] of [[40 + t * (FW - 80), 40], [40 + t * (FW - 80), FH - 40], [40, 40 + t * (FH - 80)], [FW - 40, 40 + t * (FH - 80)]])
+        s += `<path d="M${f(px)} ${f(py - 12)}l9 12l-9 12l-9 -12z" fill="#3e1f10" opacity=".55"/>`;
+    }
+    for (let i = 0; i <= 16; i++) for (const [px, py] of [[40 + (i / 16) * (FW - 80), 62], [40 + (i / 16) * (FW - 80), FH - 62]])
+      s += `<circle cx="${f(px)}" cy="${f(py)}" r="7" fill="#d6a04a"/><circle cx="${f(px - 2)}" cy="${f(py - 2)}" r="2.5" fill="#fff0b8"/>`;
+    for (let i = 0; i <= 22; i++) for (const [px, py] of [[62, 40 + (i / 22) * (FH - 80)], [FW - 62, 40 + (i / 22) * (FH - 80)]])
+      s += `<circle cx="${f(px)}" cy="${f(py)}" r="7" fill="#d6a04a"/><circle cx="${f(px - 2)}" cy="${f(py - 2)}" r="2.5" fill="#fff0b8"/>`;
+    const fl = ['#f2a7b5', '#e9768f', '#ffffff', '#fff6e2'];
+    for (const [cx, cy] of [[40, 40], [FW - 40, 40], [40, FH - 40], [FW - 40, FH - 40]]) {
+      for (let i = 0; i < 6; i++) s += leaf(rr, cx + (rr() - 0.5) * 150, cy + (rr() - 0.5) * 150, 80, pick(rr, ['#4d7a5a', '#6b8f63']), rr() * 360);
+      for (let i = 0; i < 8; i++) s += flower(rr, cx + (rr() - 0.5) * 130, cy + (rr() - 0.5) * 130, 24 + rr() * 18, fl, '#f6c85f', i % 2 ? 6 : 5);
+    }
+    for (const [cx, cy] of [[FW / 2, 40], [FW / 2, FH - 40]]) for (let i = 0; i < 6; i++) s += flower(rr, cx + (rr() - 0.5) * 220, cy + (rr() - 0.5) * 40, 20 + rr() * 12, fl, '#f6c85f', 6);
+    write(T, 'frame.svg', svg(FW, FH, s + '</g>', 6));
+  }
+
+  // CLOUDS — dusk sky for the story (repeat-x)
+  r = rng(103);
+  let cl = `<defs>${grad('cs', [[0, '#3a2f66'], [0.45, '#9a4b6b'], [1, '#e9a672']])}</defs><rect width="1600" height="2000" fill="url(#cs)"/><g filter="url(#paint4)">${strokes(r, 1600, 2000, ['#f7c07a', '#c4586a', '#ffe6a8'], 60, 0.2)}`;
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 1600, y = 80 + r() * 1840, w = 360 + r() * 360, c = pick(r, ['#f4a77a', '#d27a8a', '#ffd9a0', '#7a5aa0']);
+    for (const dx of [-1600, 0, 1600]) cl += cloud(rng(i * 5 + 9), x + dx, y, w, c, 0.5);
+  }
+  write(T, 'clouds.svg', svg(1600, 2000, cl + '</g>', 4, '', ' preserveAspectRatio="none"'));
+
+  // DARK VENUE — courtyard house at night
+  r = rng(113);
+  let v = `<defs>${grad('vd', [[0, '#0d1630'], [0.5, '#16203f'], [0.8, '#0c1226'], [1, '#070b18']])}
+  <radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffbf5e" stop-opacity=".9"/><stop offset="1" stop-color="#ffbf5e" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#vd)"/><g filter="url(#paint5)">`;
+  for (let i = 0; i < 80; i++) v += `<circle cx="${f(r() * W)}" cy="${f(r() * 500)}" r="${f(0.8 + r() * 2)}" fill="#fff6dc" opacity="${f(0.2 + r() * 0.7)}"/>`;
+  v += `<circle cx="820" cy="190" r="56" fill="#f5e7b8"/><circle cx="846" cy="176" r="52" fill="#0d1630"/>`; // crescent
+  v += `<rect x="-20" y="620" width="${W + 40}" height="900" fill="#c79a62" opacity=".55"/>`;
+  v += `<rect x="-20" y="620" width="${W + 40}" height="24" fill="#a47a48"/>`;
+  for (const ax of [120, 400, 680, 960]) {
+    v += `<path d="M${ax - 90} 1180V820a90 90 0 0 1 180 0V1180Z" fill="#2a1c24"/><path d="M${ax - 68} 1180V830a68 68 0 0 1 136 0V1180Z" fill="#ffb25e" opacity=".5"/>`;
+    v += `<path d="M${ax - 90} 820a90 90 0 0 1 180 0" fill="none" stroke="#6b4a3a" stroke-width="10"/>`;
+  }
+  for (let i = 0; i < 6; i++) v += `<path d="M${470 + i * 4} 1100q${(i - 3) * 30} -160 ${(i - 3) * 48} -420" stroke="#e8dcc4" stroke-width="${f(10 - i)}" fill="none" opacity="${f(0.12 + i * 0.01)}"/>`;
+  v += '</g>';
+  for (const lx of [120, 260, 400, 540, 680, 820, 960]) {
+    const ly = 700 + (lx % 3) * 24;
+    v += `<circle cx="${lx}" cy="${ly + 48}" r="86" fill="url(#gl)"/><path d="M${lx} 640V${ly}" stroke="#6b4a3a" stroke-width="3"/><path d="M${lx - 18} ${ly}h36l10 56h-56z" fill="#d6a04a"/><path d="M${lx - 12} ${ly + 8}h24l6 40h-36z" fill="#ffd488"/><path d="M${lx - 18} ${ly}q18 -22 36 0z" fill="#8a5a2a"/>`;
+  }
+  write(T, 'venue.svg', svg(W, H, v, 5));
+}
+
+mediterranean();
+kuwaiti();
+console.log('Artwork written to', root);

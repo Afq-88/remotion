@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { UI, ui, SINGLE } from './i18n.js';
-import { THEMES, asset } from './themes.js';
+import { THEMES, asset, custom } from './themes.js';
 import { motionOf } from './motion.js';
 
 const initials = (d, lang) => {
@@ -41,6 +41,7 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
   </div>`;
   const q = (s) => root.querySelector(s);
   const el = { screen: q('.env-screen'), env: q('.env'), flap: q('.env-flap'), lining: q('.env-lining'), card: q('.env-card'), pocket: q('.env-pocket'), cover: q('.env-cover'), rl: q('.ribbon.rl'), rr: q('.ribbon.rr'), bow: q('.bow'), seal: q('.seal'), hint: q('.hint'), stage: q('.env-stage'), greet: q('.greet') };
+  for (const [k, v] of [['--env-img', 'envelope'], ['--flap-img', 'flap'], ['--rib-img', 'ribbon']]) { const u = custom(v); if (u) { el.screen.style.setProperty(k, `url("${u}")`); el.screen.classList.add(`art-${v}`); } }
   el.screen.style.setProperty('--rb1', pal.ribbon1 || th.ribbon[0]); el.screen.style.setProperty('--rb2', pal.ribbon2 || pal.ribbon1 || th.ribbon[1]);
   q('.lang-mini').addEventListener('click', () => onLang());
 

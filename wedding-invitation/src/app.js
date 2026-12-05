@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { L, ui, eventTitle, num, SINGLE } from './i18n.js';
-import { asset, THEMES } from './themes.js';
+import { asset, custom, THEMES } from './themes.js';
 import { icon, ORNAMENT, DIVIDER } from './lib/icons.js';
 import { calendarEvent, googleUrl, downloadIcs } from './lib/calendar.js';
 import { celebrate } from './lib/petals.js';
@@ -70,7 +70,7 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     <h2 id="h-day" class="sec-title">${T().day}</h2>${ORNAMENT}
     <ol class="tl">
       <svg class="tl-line" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0V100" pathLength="1" vector-effect="non-scaling-stroke"/></svg>
-      ${d.schedule.map((s) => `<li class="tl-item"><div class="tl-ico">${icon(s.icon || th.defaultIcon)}</div><i class="tl-dot"></i><div class="tl-txt"><time>${timeOnly(`${d.date.slice(0, 10)}T${s.time}:00${d.date.slice(19)}`)}</time><h3>${esc(L(s.title, lang))}</h3></div></li>`).join('')}
+      ${d.schedule.map((s, i) => `<li class="tl-item"><div class="tl-ico">${custom(`icon-${(i % 8) + 1}`) ? `<img class="icon art" src="${custom(`icon-${(i % 8) + 1}`)}" alt="" decoding="async" loading="lazy"/>` : icon(s.icon || th.defaultIcon)}</div><i class="tl-dot"></i><div class="tl-txt"><time>${timeOnly(`${d.date.slice(0, 10)}T${s.time}:00${d.date.slice(19)}`)}</time><h3>${esc(L(s.title, lang))}</h3></div></li>`).join('')}
     </ol>
   </section>`;
 

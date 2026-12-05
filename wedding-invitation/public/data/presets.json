@@ -1,0 +1,83 @@
+{
+  "_doc": "الإعدادات المسبقة للمظهر. لإضافة مظهر جديد: انسخ كتلة من presets وغيّر الحقول. baseTheme = أحد الثيمات المدمجة (mediterranean | garden | royal-night | watercolor | impasto | kuwaiti-heritage). appPalette = ألوان الدعوة نفسها (نفس مفاتيح قسم «المظهر» في الاستوديو). paletteNames/motifs/mood/scene = نصوص إنجليزية تُحقن في برومبتات Midjourney. iconMotifs = ٨ أيقونات بالترتيب (تظهر في جدول يوم المناسبة).",
+  "options": {
+    "venueTypes": {
+      "hall": { "ar": "قاعة", "en": "an elegant grand ballroom with tall arched windows and chandeliers" },
+      "garden": { "ar": "حديقة", "en": "a lush private garden with a flower-covered pergola and fairy lights" },
+      "seaside": { "ar": "على البحر", "en": "a seaside terrace overlooking calm turquoise water at golden hour" },
+      "courtyard": { "ar": "فناء", "en": "a traditional stone courtyard with arches, lanterns and a fountain" }
+    },
+    "audiences": {
+      "women": { "ar": "نساء", "en": "extra soft, delicate and romantic, feminine floral details" },
+      "men": { "ar": "رجال", "en": "refined and structured, deeper tones, restrained ornament" },
+      "mixed": { "ar": "مختلط", "en": "balanced, romantic yet elegant" }
+    }
+  },
+  "presets": [
+    {
+      "id": "blush-garden",
+      "name": "حديقة الورد الناعمة",
+      "mood": "رومانسي هادئ · فجر في حديقة",
+      "baseTheme": "garden",
+      "swatches": ["#f3d3d6", "#fbf6ee", "#d79aa6", "#a9bfa0", "#d9bd7b"],
+      "paletteNames": "blush pink, ivory, dusty rose, sage green, champagne gold",
+      "motifs": "peonies, jasmine, garden roses, eucalyptus leaves",
+      "mood_en": "dreamy, tender and romantic, soft morning light",
+      "scene": "a flower-covered wooden pergola arch in a spring rose garden on rolling green hills",
+      "appPalette": { "paper": "#fbf3ef", "paper2": "#f3e2dc", "ink": "#5a2f3a", "inkSoft": "#8d6068", "accent": "#e8b4bc", "gold": "#b88a4a", "heroInk": "#5a2f3a", "dark": "#2b1519", "darkInk": "#f8e9dc", "ic1": "#e58aa0", "ic2": "#9fb59a", "ic3": "#d4a954", "ic4": "#f3c9cf", "envA": "#fff7f3", "envB": "#f3dfd7", "ribbon1": "#f0c8cc", "ribbon2": "#d9a0a8" },
+      "iconMotifs": ["a champagne toast with two glasses", "a tiered wedding cake", "a bouquet of peonies", "an elegant dinner table setting", "a pair of dancing shoes", "a sparkler", "a crescent moon with stars", "two interlocked wedding rings"]
+    },
+    {
+      "id": "mediterranean-coast",
+      "name": "الساحل المتوسطي",
+      "mood": "لافندر وأزرق عميق · قرية على المنحدرات",
+      "baseTheme": "mediterranean",
+      "swatches": ["#cdbbe6", "#2f5f9a", "#f0c4cc", "#f8f3ea", "#c9a24c"],
+      "paletteNames": "dusty lavender, deep Mediterranean blue, blush pink, ivory, warm gold",
+      "motifs": "almond blossom branches, bougainvillea, small white sailboats, stone arches",
+      "mood_en": "sun-washed, airy and luxurious, golden hour",
+      "scene": "a breathtaking cliffside Mediterranean village with pastel houses stacked on steep cliffs above a deep blue sea",
+      "appPalette": { "paper": "#f8f3ea", "paper2": "#eee6f3", "ink": "#3a3363", "inkSoft": "#675f8f", "accent": "#b49bd3", "gold": "#b08d4e", "heroInk": "#2f2f66", "dark": "#0f2a27", "darkInk": "#f4ead6", "ic1": "#e9a0b6", "ic2": "#7fa3cf", "ic3": "#d6b25e", "ic4": "#c9b5e3", "envA": "#fbf6ec", "envB": "#efe4d3", "ribbon1": "#ffffff", "ribbon2": "#efe8f7" },
+      "iconMotifs": ["a champagne toast with two glasses", "a wedding cake with almond blossoms", "a bouquet of bougainvillea", "a seaside dinner table with lanterns", "a pair of dancing shoes", "a sparkler", "a small white sailboat", "two interlocked wedding rings"]
+    },
+    {
+      "id": "pearl-gold",
+      "name": "لؤلؤ وذهب",
+      "mood": "بسيط وأنيق · خطوط ذهبية رفيعة",
+      "baseTheme": "watercolor",
+      "swatches": ["#fbf8f1", "#ece8e1", "#e9dcc0", "#d9b86a", "#8b8478"],
+      "paletteNames": "ivory, pearl white, soft gold, warm grey, champagne",
+      "motifs": "fine gold line-art botanicals, olive branches, pearl details, delicate arches",
+      "mood_en": "minimal, serene and refined, high-end stationery",
+      "scene": "a minimal pearl-toned arch with fine gold line-art olive branches on soft ivory paper",
+      "appPalette": { "paper": "#fbf8f1", "paper2": "#efe9dd", "ink": "#3d3a34", "inkSoft": "#77726a", "accent": "#d9b86a", "gold": "#b8954f", "heroInk": "#3d3a34", "dark": "#1c1a17", "darkInk": "#f6efde", "ic1": "#d9b86a", "ic2": "#8b8478", "ic3": "#b8954f", "ic4": "#ece3cf", "envA": "#fffdf8", "envB": "#ece6d8", "ribbon1": "#e9dcc0", "ribbon2": "#cdb98a" },
+      "iconMotifs": ["a champagne toast with two glasses", "a minimalist wedding cake", "a single white rose", "a fine dinner table setting", "a pair of dancing shoes", "a sparkler", "a crescent moon", "two interlocked wedding rings"]
+    },
+    {
+      "id": "midnight-rose",
+      "name": "وردة منتصف الليل",
+      "mood": "درامي وفاخر · ضوء شموع",
+      "baseTheme": "royal-night",
+      "swatches": ["#4a2742", "#10372f", "#c8667e", "#d9b86a", "#17102b"],
+      "paletteNames": "deep plum, deep forest green, rose, antique gold, midnight",
+      "motifs": "dark garden roses, dahlias, candlelight, velvet drapes",
+      "mood_en": "moody, candlelit and opulent, rich chiaroscuro",
+      "scene": "a candlelit dark-green and plum garden terrace at night with rose-covered arches and warm lanterns",
+      "appPalette": { "paper": "#f6edf0", "paper2": "#ead6dd", "ink": "#3b1c33", "inkSoft": "#7b5370", "accent": "#c8667e", "gold": "#c4a05a", "heroInk": "#f6e3c4", "dark": "#170f26", "darkInk": "#f4e4c8", "ic1": "#c8667e", "ic2": "#2f6a58", "ic3": "#d9b86a", "ic4": "#8a5a7e", "envA": "#2c1a3a", "envB": "#170f26", "ribbon1": "#d9b86a", "ribbon2": "#a8863a" },
+      "iconMotifs": ["a champagne toast with two glasses", "a dark chocolate wedding cake with roses", "a bouquet of dark roses", "a candlelit dinner table", "a pair of dancing shoes", "a sparkler", "a crescent moon with stars", "two interlocked wedding rings"]
+    },
+    {
+      "id": "kuwaiti-heritage",
+      "name": "التراث الكويتي",
+      "mood": "رمل وبورجوندي وسدو · أصالة خليجية",
+      "baseTheme": "kuwaiti-heritage",
+      "swatches": ["#e5cfa0", "#7a1f33", "#9b2335", "#16254d", "#c9a24c"],
+      "paletteNames": "desert sand, burgundy, Sadu red, navy, gold",
+      "motifs": "Sadu weaving patterns, carved wooden door, dallah coffee pot, bukhoor incense burner, dhow boats",
+      "mood_en": "warm, proud and heritage-rich, golden Gulf sunset",
+      "scene": "Kuwait Towers silhouetted at sunset over the calm Arabian Gulf with traditional wooden dhows and a carved wooden door frame",
+      "appPalette": { "paper": "#f6ecdc", "paper2": "#ecd9b9", "ink": "#4a1a24", "inkSoft": "#7a4a4f", "accent": "#9b2335", "gold": "#a87a2c", "heroInk": "#fff1d6", "dark": "#0c1530", "darkInk": "#f7e9c8", "ic1": "#a02a3d", "ic2": "#1d2a52", "ic3": "#c99a3c", "ic4": "#e1b983", "envA": "#f7ecd6", "envB": "#e8d5b0", "ribbon1": "#8e1f33", "ribbon2": "#6a1424" },
+      "iconMotifs": ["a Kuwaiti dallah coffee pot with small cups", "a bukhoor incense burner with smoke", "a bouquet of desert roses", "a traditional dinner spread on a Sadu rug", "a traditional wooden dhow boat", "a lantern", "Kuwait Towers", "two interlocked wedding rings"]
+    }
+  ]
+}

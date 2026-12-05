@@ -25,7 +25,15 @@ export function publishable(project) {
 }
 
 export function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
-export const assetUrl = (d, n) => d.assets?.[n] ? (/^(data|blob|https?):/.test(d.assets[n]) ? d.assets[n] : BASE + d.assets[n].replace(/^\//, '')) : `${BASE}themes/${d.theme}/${n}.svg`;
+const PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+export const assetUrl = (d, n) => {
+  const A = d.assets || {}, u = (v) => (/^(data|blob|https?):/.test(v) ? v : BASE + v.replace(/^\//, ''));
+  if (A[n]) return u(A[n]);
+  if (A.hero && n === 'hero-sky') return u(A.hero);
+  if (A.hero && (n === 'hero-scene' || n === 'hero-fore')) return PX;
+  if (n === 'venue' && A['venue-dark']) return u(A['venue-dark']);
+  return `${BASE}themes/${d.theme}/${n}.svg`;
+};
 export const cover = (x, img, W, H, ay = 0.5) => { const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (W - w) / 2, (H - h) * ay, w, h); };
 
 /** static share card (PNG) from the same artwork/fonts as the live invitation */

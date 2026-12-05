@@ -238,3 +238,14 @@ html[dir='rtl'] .cal-menu { transform: translateX(50%); }
 .pass { --ink: #24243a; --ink-soft: #5d5a82; color: #24243a; }
 .form input:not([type=radio]), .form select, .form textarea { color: #24243a; }
 .seg label span { background: transparent; }
+
+/* ---- painted artwork slots (envelope / flap / ribbon / icons) — only active when the host uploaded them ---- */
+.art-envelope .env-back { background: var(--env-img) center / 100% 100% no-repeat; }
+.art-envelope .env-pocket, .art-envelope .env-cover { background: var(--env-img) bottom / 100% 156.25% no-repeat; }
+.art-envelope .env-pocket svg { opacity: .0; } .art-envelope .env-pocket::after { opacity: .35; }
+.art-envelope .env-cover { background-size: 100% 178%; background-position: top; }
+.art-flap .f-front { background: var(--flap-img) center / 100% 100% no-repeat; }
+.art-flap .f-front::before { opacity: .25; }
+.art-ribbon .ribbon { background: var(--rib-img) center / 100% 100% no-repeat; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+.art-ribbon .ribbon::after { opacity: .5; }
+.icon.art { object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .12)); }

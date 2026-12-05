@@ -26,8 +26,16 @@ export const BASE = import.meta.env.BASE_URL;
 let OVERRIDES = {};
 /** custom artwork: { 'hero-sky': 'custom/sky.webp' | data: URL, ... } */
 export const setAssets = (o) => { OVERRIDES = o || {}; };
+const PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; // 1×1 transparent
+const url = (o) => (/^(data:|blob:|https?:)/.test(o) ? o : BASE + o.replace(/^\//, ''));
+/** optional painted slot (envelope, flap, ribbon, icon-1..8): a URL when the host uploaded one, else null → built-in CSS/SVG drawing */
+export const custom = (name) => (OVERRIDES[name] ? url(OVERRIDES[name]) : null);
+/** `hero` is one finished cover painting: it becomes the sky and the separate scene/foreground layers step aside */
 export const asset = (theme, name) => {
-  const o = OVERRIDES[name];
-  if (o) return /^(data:|blob:|https?:)/.test(o) ? o : BASE + o.replace(/^\//, '');
+  const H = OVERRIDES.hero;
+  if (OVERRIDES[name]) return url(OVERRIDES[name]);
+  if (H && name === 'hero-sky') return url(H);
+  if (H && (name === 'hero-scene' || name === 'hero-fore')) return PX;
+  if (name === 'venue' && OVERRIDES['venue-dark']) return url(OVERRIDES['venue-dark']);
   return `${BASE}themes/${theme}/${name}.${(THEMES[theme] || THEMES.mediterranean).ext}`;
 };

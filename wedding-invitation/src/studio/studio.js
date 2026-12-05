@@ -16,6 +16,8 @@ import { review, rankDirections, applyDirection, directionPreview, buildPalette,
 import { MOTION, MOTION_IDS, motionOf, sec, heroBudget } from '../motion.js';
 import { promptPack, CONCEPTS } from './promptlab.js';
 import { exportSite, publishable, renderCard, download, slugOk } from './exporter.js';
+import * as Art from './art/wizard.js';
+import { resolveRefs, copyArt, materialize, listArt, urlFor } from './art/artstore.js';
 
 /* ------------------------------------------------------------------ helpers */
 const $ = (s, r = document) => r.querySelector(s);
@@ -60,6 +62,7 @@ async function boot() {
   }
   if (!cur()) db.current = db.projects[0].id;
   S.plang = D().defaultLang || 'ar';
+  Art.init(artCtx); await preloadArt(cur().id);
   renderTop(); renderRail(); renderPanel(); renderTools(); loadPreview(); snap(true);
 }
 
@@ -68,12 +71,12 @@ function renderTop() {
   $('#projSel').innerHTML = db.projects.map((p) => `<option value="${p.id}" ${p.id === db.current ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   $('#projName').value = cur().name;
 }
-$('#projSel').addEventListener('change', (e) => { db.current = e.target.value; S.plang = D().defaultLang || 'ar'; S.ptoken = ''; S.hist = []; S.hi = -1; fullRefresh(); snap(true); saveDb(); });
+$('#projSel').addEventListener('change', async (e) => { db.current = e.target.value; S.plang = D().defaultLang || 'ar'; S.ptoken = ''; S.hist = []; S.hi = -1; Art.reset(); await preloadArt(db.current); fullRefresh(); snap(true); saveDb(); });
 $('#projName').addEventListener('input', (e) => { cur().name = e.target.value; $('#projSel').selectedOptions[0].textContent = e.target.value; saveDb(); });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-top]')?.dataset.top; if (!t) return;
   if (t === 'new') newModal();
-  if (t === 'dup') { const p = newProject(clone(D()), cur().name + ' (نسخة)'); p.data.slug += '-' + uid().slice(0, 3); p.priv = clone(cur().priv); db.projects.push(p); db.current = p.id; fullRefresh(); saveDb(); toast('تم نسخ المشروع'); }
+  if (t === 'dup') { const p = newProject(clone(D()), cur().name + ' (نسخة)'); p.data.slug += '-' + uid().slice(0, 3); p.priv = clone(cur().priv); const from = cur().id; db.projects.push(p); db.current = p.id; Art.reset(); copyArt(from, p.id).then(() => preloadArt(p.id)).then(() => { fullRefresh(); saveDb(); toast('تم نسخ المشروع'); }); }
   if (t === 'del') { if (db.projects.length < 2) return toast('لا يمكن حذف آخر مشروع', 'err'); modal('حذف المشروع', `<p>سيُحذف «${esc(cur().name)}» نهائياً من هذا المتصفح. تأكد أنك صدّرت نسخة JSON إن احتجتها.</p><button class="btn danger" data-do>حذف نهائي</button>`, (m) => $('[data-do]', m).addEventListener('click', () => { db.projects = db.projects.filter((p) => p.id !== db.current); db.current = db.projects[0].id; m.remove(); fullRefresh(); saveDb(); })); }
   if (t === 'undo') undo(); if (t === 'redo') redo();
 });
@@ -96,7 +99,7 @@ function restore() { cur().data = normalize(JSON.parse(S.hist[S.hi])); S.lastSna
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { if (e.target.matches('input,textarea') && !e.shiftKey) return; e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 
 /* ------------------------------------------------------------------ rail & panels */
-const TABS = [['hub', '🚀', 'غرفة الإنتاج'], ['basics', '🏠', 'الأساسيات'], ['create', '✨', 'المصمم الإبداعي'], ['letters', '🔤', 'الحروف والأسماء'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['music', '🎵', 'الموسيقى'], ['video', '🎞', 'فيديو الدعوة'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['market', '📣', 'التسويق'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
+const TABS = [['hub', '🚀', 'غرفة الإنتاج'], ['basics', '🏠', 'الأساسيات'], ['create', '✨', 'المصمم الإبداعي'], ['letters', '🔤', 'الحروف والأسماء'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['music', '🎵', 'الموسيقى'], ['video', '🎞', 'فيديو الدعوة'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['market', '📣', 'التسويق'], ['art', '🖼', 'مرشد الرسومات'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
 function renderRail() {
   const issues = runChecks(D()).filter((c) => c.level !== 'info').length;
   $('#rail').innerHTML = TABS.map(([id, ic, name]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}" aria-label="${name}"><i>${ic}</i><span>${name}</span>${id === 'checks' && issues ? `<em>${issues}</em>` : ''}${id === 'director' ? `<em class="sc">${review(D()).overall}</em>` : ''}</button>`).join('');
@@ -111,6 +114,7 @@ const rowTools = (list, i, n) => `<div class="rt"><button class="ic" data-act="u
 const localDate = (iso) => (iso || '').slice(0, 16), offsetOf = (iso) => (/([+-]\d\d:\d\d)$/.exec(iso || '') || [, '+03:00'])[1];
 
 const PANELS = {
+  art() { return Art.html(); },
   basics() {
     const d = D(), single = SINGLE_HOST.has(d.event);
     return card('نوع المناسبة', `<div class="chips">${EVENT_LIST.map((e) => `<label class="chip"><input type="radio" name="ev" data-path="event" value="${e.id}" ${d.event === e.id ? 'checked' : ''}><span>${e.label}</span></label>`).join('')}</div>`, 'يغيّر النصوص الجاهزة (عبارة الدعوة، عناوين الأقسام).') +
@@ -415,9 +419,9 @@ $('#panel').addEventListener('click', async (e) => {
   else if (a === 'gs') { const code = await (await fetch(BASE + 'apps-script/Code.gs').catch(() => ({ text: async () => '' }))).text(); showText('كود Apps Script', code || '// الملف apps-script/Code.gs موجود في المستودع'); }
   else if (a === 'cp') copy(b.dataset.t);
   else if (a === 'cpall') copy(labState().pack.items.map((x) => `# ${x.file} — ${x.title}\n${x.prompt}`).join('\n\n') + `\n\n# icons\n${labState().pack.icons}`, 'تم نسخ كل الأوامر ✓');
-  else if (a === 'json') { const { json } = publishable(cur()), txt = JSON.stringify(json, null, 2); download(`${d.slug}.json`, new Blob([txt], { type: 'application/json' })); showText(`${d.slug}.json — ضعه في public/data/`, txt); }
-  else if (a === 'zip') { if (!slugOk(d.slug)) return toast('اسم الرابط (slug) غير صالح', 'err'); b.disabled = true; b.textContent = 'جارٍ التجهيز…'; try { const blob = await exportSite(cur()); download(`${d.slug}-site.zip`, blob); toast('تم تجهيز الحزمة ✓'); modal('تم تجهيز الحزمة', `<p>إذا لم يبدأ التنزيل تلقائياً (بعض الواجهات المدمجة تمنعه) فشغّل الاستيديو من موقعك أو من <code>npm run dev</code>.</p>`); } catch (err) { modal('تعذّر التصدير', `<p>${esc(err.message)}</p>`); } b.disabled = false; b.textContent = '⬇️ حزمة الموقع (ZIP) — جاهزة للنشر'; }
-  else if (a === 'card') { const w = +b.dataset.w, h = +b.dataset.h, blob = await renderCard(d, S.plang, w, h), url = URL.createObjectURL(blob); download(`${d.slug}-${w}x${h}.png`, blob); modal(`بطاقة ${w}×${h}`, `<img class="cardimg" src="${url}" alt="بطاقة"><p class="hint">إن لم يبدأ التنزيل: اضغط مطولاً على الصورة واحفظها.</p>`); }
+  else if (a === 'json') { const { json } = publishable(await materialize(cur())), txt = JSON.stringify(json, null, 2); download(`${d.slug}.json`, new Blob([txt], { type: 'application/json' })); showText(`${d.slug}.json — ضعه في public/data/`, txt); }
+  else if (a === 'zip') { if (!slugOk(d.slug)) return toast('اسم الرابط (slug) غير صالح', 'err'); b.disabled = true; b.textContent = 'جارٍ التجهيز…'; try { const blob = await exportSite(await materialize(cur())); download(`${d.slug}-site.zip`, blob); toast('تم تجهيز الحزمة ✓'); modal('تم تجهيز الحزمة', `<p>إذا لم يبدأ التنزيل تلقائياً (بعض الواجهات المدمجة تمنعه) فشغّل الاستيديو من موقعك أو من <code>npm run dev</code>.</p>`); } catch (err) { modal('تعذّر التصدير', `<p>${esc(err.message)}</p>`); } b.disabled = false; b.textContent = '⬇️ حزمة الموقع (ZIP) — جاهزة للنشر'; }
+  else if (a === 'card') { const w = +b.dataset.w, h = +b.dataset.h, blob = await renderCard((await materialize(cur())).data, S.plang, w, h), url = URL.createObjectURL(blob); download(`${d.slug}-${w}x${h}.png`, blob); modal(`بطاقة ${w}×${h}`, `<img class="cardimg" src="${url}" alt="بطاقة"><p class="hint">إن لم يبدأ التنزيل: اضغط مطولاً على الصورة واحفظها.</p>`); }
 });
 function showText(title, text) { modal(title, `<textarea class="code" rows="14" readonly dir="ltr">${esc(text)}</textarea><button class="btn" data-c>نسخ</button>`, (m) => $('[data-c]', m).addEventListener('click', () => copy(text))); }
 $('#panel').addEventListener('input', debounce((e) => { if (e.target.dataset.lab) renderPanelKeepFocus(e.target); }, 500));
@@ -465,7 +469,7 @@ function present(kind = 'phone') {
   document.body.append(el);
   const f = $('iframe', el), dv = $('.pdev', el), stage = $('.pstage', el);
   const fitP = () => { const [w, h] = DEVICES[dev], s = Math.min(1, (stage.clientWidth - 30) / (w + 20), (stage.clientHeight - 30) / (h + 20)) || 1; dv.style.cssText = `width:${w}px;height:${h}px;transform:scale(${s});margin:${((h + 20) * (s - 1)) / 2}px ${((w + 20) * (s - 1)) / 2}px`; };
-  const send = () => { const d = clone(D()); if (d.musicCfg.source === 'file' && S.mus?.url) d.music = S.mus.url; f.contentWindow.postMessage({ type: 'invite:set', data: d, token: S.ptoken && d.guests[S.ptoken] ? S.ptoken : null, lang: d.lang.includes(S.plang) ? S.plang : d.defaultLang, opts: { reset: true, envelope: true } }, '*'); };
+  const send = () => { const d = resolveRefs(clone(D()), cur().id); if (d.musicCfg.source === 'file' && S.mus?.url) d.music = S.mus.url; f.contentWindow.postMessage({ type: 'invite:set', data: d, token: S.ptoken && d.guests[S.ptoken] ? S.ptoken : null, lang: d.lang.includes(S.plang) ? S.plang : d.defaultLang, opts: { reset: true, envelope: true } }, '*'); };
   const onMsg = (e) => { if (e.source === f.contentWindow && e.data?.type === 'invite:ready') send(); };
   const close = () => { removeEventListener('message', onMsg); removeEventListener('keydown', onKey); removeEventListener('resize', fitP); el.remove(); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
@@ -473,6 +477,17 @@ function present(kind = 'phone') {
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x != null) close(); if (b.dataset.r != null) send(); if (b.dataset.d) { dev = b.dataset.d; $$('[data-d]', el).forEach((x) => x.classList.toggle('on', x === b)); fitP(); } });
   f.src = BASE + engineUrl(); fitP();
 }
+
+/* ------------------------------------------------------------------ art wizard bridge */
+async function preloadArt(pid) { try { await Art.preload(pid); } catch { /* storage unavailable: art simply stays empty */ } }
+const artCtx = {
+  cur, D, BASE, esc, toast, copy, commit, saveDb, download, tweak, present,
+  push: (o) => push(o), renderPanel: () => { if (S.tab === 'art') renderPanel(); },
+  projectData: (pid) => db.projects.find((p) => p.id === pid).data,
+  projectPriv: (pid) => db.projects.find((p) => p.id === pid).priv,
+  createProject: async (theme, name) => { const p = newProject(starter('wedding', theme), name); db.projects.push(p); return p; },
+  afterSwitch: async (pid) => { db.current = pid; S.hist = []; S.hi = -1; Art.reset(); await preloadArt(pid); fullRefresh(); snap(true); saveDb(); },
+};
 
 /* ------------------------------------------------------------------ preview */
 const ifr = $('#preview');
@@ -482,7 +497,7 @@ addEventListener('message', (e) => {
   if (e.data?.type === 'invite:ready') { S.ready = true; push({ reset: true, envelope: S.envelope !== false }); }
 });
 const push = debounce((opts = {}) => {
-  if (!S.ready || !cur()) return; const d = clone(D());
+  if (!S.ready || !cur()) return; const d = resolveRefs(clone(D()), cur().id);
   if (S.mus?.id !== cur().id) loadMus(cur().id); else if (d.musicCfg.source === 'file' && S.mus.url) d.music = S.mus.url;
   const lang = d.lang.includes(S.plang) ? S.plang : d.defaultLang;
   ifr.contentWindow.postMessage({ type: 'invite:set', data: d, token: S.ptoken && d.guests[S.ptoken] ? S.ptoken : null, lang, opts }, '*');

@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { L, UI, num } from './i18n.js';
+import { L, ui, eventTitle, num, SINGLE } from './i18n.js';
 import { asset, THEMES } from './themes.js';
 import { icon, ORNAMENT, DIVIDER } from './lib/icons.js';
 import { calendarEvent, googleUrl, downloadIcs } from './lib/calendar.js';
@@ -12,14 +12,16 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createApp({ data: d, lang: initialLang, guest, token, audio, root, onLang }) {
-  let lang = initialLang, ctx, lenis, tick;
-  const th = THEMES[d.theme];
+  let lang = initialLang, ctx, lenis, tick, lenisFn;
+  let th = THEMES[d.theme] || THEMES.mediterranean;
+  const T = () => ui(lang, d);
+  const names2 = () => [nm('bride'), nm('groom')].filter(Boolean);
   const img = (n, cls = '', extra = '') => `<img class="${cls}" src="${asset(d.theme, n)}" alt="" decoding="async" ${extra}/>`;
-  const nm = (k) => (lang === 'ar' ? d.couple[k + 'Ar'] : d.couple[k]);
+  const nm = (k) => (k === 'groom' && SINGLE.has(d.event) ? '' : lang === 'ar' ? d.couple[k + 'Ar'] : d.couple[k]);
   const fmt = (iso, o) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { ...o, timeZone: d.tz }).format(new Date(iso));
   const dateLong = (iso) => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const timeOnly = (iso) => fmt(iso, { hour: 'numeric', minute: '2-digit' });
-  const coupleTitle = () => (lang === 'ar' ? `زفاف ${nm('bride')} و${nm('groom')}` : `${nm('bride')} & ${nm('groom')}'s Wedding`);
+  const coupleTitle = () => eventTitle(d, lang, nm('bride'), nm('groom'));
 
   const visibleVenues = () => d.venues.filter((v) => !guest || guest.audience === 'all' || v.audience === 'all' || v.audience === guest.audience);
   const maxSeats = () => Math.max(1, guest ? guest.seats : 1 + (d.rsvp.maxPlusOnes ?? 0));
@@ -34,8 +36,8 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     <div class="layer l-scene">${img('hero-scene')}</div>
     <div class="layer l-fore">${img('hero-fore')}</div>
     <div class="hero-text">
-      <p class="kicker">${UI[lang].invite}</p>
-      <h1 class="names"><span class="n n1" data-t="${esc(nm('bride'))}">${nameSpan(nm('bride'))}</span><span class="amp" aria-hidden="true">&amp;</span><span class="n n2">${nameSpan(nm('groom'))}</span></h1>
+      <p class="kicker">${T().invite}</p>
+      <h1 class="names"><span class="n n1" data-t="${esc(nm('bride'))}">${nameSpan(nm('bride'))}</span>${nm('groom') ? `<span class="amp" aria-hidden="true">&amp;</span><span class="n n2">${nameSpan(nm('groom'))}</span>` : ''}</h1>
       <p class="hero-date">${dateLong(d.date)}</p>
       <p class="hero-city">${esc(L(d.city, lang))}</p>
     </div>
@@ -44,10 +46,10 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
 
   const countdown = () => `
   <section class="sec count" aria-labelledby="h-count">
-    <h2 id="h-count" class="sec-title">${UI[lang].countdown}</h2>${ORNAMENT}
+    <h2 id="h-count" class="sec-title">${T().countdown}</h2>${ORNAMENT}
     <div class="frame-wrap">${img('frame', 'frame', 'loading="lazy"')}
       <div class="cells" role="timer" aria-live="off">
-        ${['days', 'hours', 'minutes', 'seconds'].map((k) => `<div class="cell" data-k="${k}"><div class="num"><span>${num(0, lang)}</span></div><small>${UI[lang][k]}</small></div>`).join('')}
+        ${['days', 'hours', 'minutes', 'seconds'].map((k) => `<div class="cell" data-k="${k}"><div class="num"><span>${num(0, lang)}</span></div><small>${T()[k]}</small></div>`).join('')}
       </div>
       <p class="count-done" hidden></p>
     </div>
@@ -56,13 +58,13 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
   const story = () => `
   <section class="sec story" aria-labelledby="h-story">
     <div class="clouds" aria-hidden="true"><div class="track" style="background-image:url('${asset(d.theme, 'clouds')}')"></div></div>
-    <div class="story-in"><h2 id="h-story" class="sec-title">${UI[lang].story}</h2>
+    <div class="story-in"><h2 id="h-story" class="sec-title">${T().story}</h2>
     ${d.story.map((c, i) => `${i ? DIVIDER : ORNAMENT}<article class="chap"><h3>${esc(L(c.title, lang))}</h3><p>${esc(L(c.text, lang))}</p></article>`).join('')}</div>
   </section>`;
 
   const day = () => `
   <section class="sec day" aria-labelledby="h-day">
-    <h2 id="h-day" class="sec-title">${UI[lang].day}</h2>${ORNAMENT}
+    <h2 id="h-day" class="sec-title">${T().day}</h2>${ORNAMENT}
     <ol class="tl">
       <svg class="tl-line" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0V100" pathLength="1" vector-effect="non-scaling-stroke"/></svg>
       ${d.schedule.map((s) => `<li class="tl-item"><div class="tl-ico">${icon(s.icon || th.defaultIcon)}</div><i class="tl-dot"></i><div class="tl-txt"><time>${timeOnly(`${d.date.slice(0, 10)}T${s.time}:00${d.date.slice(19)}`)}</time><h3>${esc(L(s.title, lang))}</h3></div></li>`).join('')}
@@ -70,39 +72,39 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
   </section>`;
 
   const venueCard = (v) => {
-    const ev = calendarEvent({ title: coupleTitle(), start: v.date || d.date, location: `${L(v.name, lang)}, ${L(v.address, lang)}`, details: UI[lang].invite });
+    const ev = calendarEvent({ title: coupleTitle(), start: v.date || d.date, location: `${L(v.name, lang)}, ${L(v.address, lang)}`, details: T().invite });
     return `<article class="venue" data-aud="${v.audience}" data-start="${esc(v.date || d.date)}">
-      <p class="v-kind">${UI[lang][v.audience] || UI[lang].all}</p><h3>${esc(L(v.name, lang))}</h3>
+      <p class="v-kind">${T()[v.audience] || T().all}</p><h3>${esc(L(v.name, lang))}</h3>
       <p class="v-addr">${esc(L(v.address, lang))}</p><p class="v-when">${dateLong(v.date || d.date)} · ${timeOnly(v.date || d.date)}</p>
-      <div class="v-btns"><a class="btn" href="${esc(v.mapsUrl)}" target="_blank" rel="noopener">${UI[lang].map}</a>
-        <div class="cal"><button class="btn ghost" type="button" aria-expanded="false">${UI[lang].calendar}</button>
-          <div class="cal-menu"><a href="${esc(googleUrl(ev))}" target="_blank" rel="noopener">${UI[lang].gcal}</a><button type="button" data-ics>${UI[lang].ics}</button></div></div></div>
+      <div class="v-btns"><a class="btn" href="${esc(v.mapsUrl)}" target="_blank" rel="noopener">${T().map}</a>
+        <div class="cal"><button class="btn ghost" type="button" aria-expanded="false">${T().calendar}</button>
+          <div class="cal-menu"><a href="${esc(googleUrl(ev))}" target="_blank" rel="noopener">${T().gcal}</a><button type="button" data-ics>${T().ics}</button></div></div></div>
     </article>`;
   };
   const celebration = () => `
   <section class="sec dark celeb" aria-labelledby="h-cel" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 40%,var(--dark) 85%),url('${asset(d.theme, 'venue')}')">
     <svg class="gold-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="1.5" y="0.8" width="97" height="98.4" pathLength="1" vector-effect="non-scaling-stroke"/><rect x="3.5" y="1.8" width="93" height="96.4" pathLength="1" vector-effect="non-scaling-stroke" class="inner"/></svg>
-    <div class="celeb-in"><h2 id="h-cel" class="sec-title">${UI[lang].celebration}</h2>${ORNAMENT}
+    <div class="celeb-in"><h2 id="h-cel" class="sec-title">${T().celebration}</h2>${ORNAMENT}
       ${visibleVenues().map(venueCard).join('')}
-      ${d.dressCode ? `<p class="dress"><span>${UI[lang].dress}</span>${esc(L(d.dressCode, lang))}</p>` : ''}
+      ${d.dressCode ? `<p class="dress"><span>${T().dress}</span>${esc(L(d.dressCode, lang))}</p>` : ''}
     </div>
   </section>`;
 
   const rsvp = () => `
   <section class="sec rsvp" id="rsvp" aria-labelledby="h-rsvp">
-    <h2 id="h-rsvp" class="sec-title">${UI[lang].rsvp}</h2>${ORNAMENT}
-    ${d.rsvp.deadline ? `<p class="lead">${UI[lang].rsvpLead} ${fmt(d.rsvp.deadline + 'T12:00:00Z', { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : ''}
+    <h2 id="h-rsvp" class="sec-title">${T().rsvp}</h2>${ORNAMENT}
+    ${d.rsvp.deadline ? `<p class="lead">${T().rsvpLead} ${fmt(d.rsvp.deadline + 'T12:00:00Z', { day: 'numeric', month: 'long', year: 'numeric' })}</p>` : ''}
     <div class="rsvp-body"></div>
   </section>`;
 
   const monogram = () => {
-    const a = [...nm('bride')][0], b = [...nm('groom')][0];
-    return `<svg class="mono" viewBox="0 0 120 120" role="img" aria-label="${esc(coupleTitle())}"><circle cx="60" cy="60" r="56" fill="none" stroke="var(--gold)" stroke-width="1.2"/><circle cx="60" cy="60" r="50" fill="none" stroke="var(--gold)" stroke-width=".6" stroke-dasharray="2 4"/><text x="60" y="70" text-anchor="middle" class="mono-t">${esc(a)}<tspan class="mono-a" dx="4" dy="-2">&amp;</tspan><tspan dx="4" dy="2">${esc(b)}</tspan></text></svg>`;
+    const a = [...nm('bride')][0] || '', b = [...nm('groom')][0] || '';
+    return `<svg class="mono" viewBox="0 0 120 120" role="img" aria-label="${esc(coupleTitle())}"><circle cx="60" cy="60" r="56" fill="none" stroke="var(--gold)" stroke-width="1.2"/><circle cx="60" cy="60" r="50" fill="none" stroke="var(--gold)" stroke-width=".6" stroke-dasharray="2 4"/><text x="60" y="70" text-anchor="middle" class="mono-t">${esc(a)}${b ? `<tspan class="mono-a" dx="4" dy="-2">&amp;</tspan><tspan dx="4" dy="2">${esc(b)}</tspan>` : ''}</text></svg>`;
   };
   const footer = () => `
-  <footer class="sec foot"><div class="foot-in">${monogram()}<p>${UI[lang].footer}</p><button class="btn ghost lang-btn" type="button">${UI[lang].lang}</button></div></footer>`;
+  <footer class="sec foot"><div class="foot-in">${monogram()}<p>${T().footer}</p><button class="btn ghost lang-btn" type="button">${T().lang}</button></div></footer>`;
 
-  const fab = () => `<button class="fab" type="button" aria-label="${UI[lang].music}" aria-pressed="${audio.playing}"><span class="eq"><i></i><i></i><i></i><i></i></span></button>`;
+  const fab = () => `<button class="fab" type="button" aria-label="${T().music}" aria-pressed="${audio.playing}"><span class="eq"><i></i><i></i><i></i><i></i></span></button>`;
 
   /* ------------------------------ RSVP logic ------------------------------ */
   function renderRsvp(box) {
@@ -110,15 +112,15 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     if (rec) return renderResult(box, rec, false);
     const n = maxSeats();
     box.innerHTML = `<form class="form" novalidate>
-      <label><span>${UI[lang].name}</span><input name="name" required autocomplete="name" value="${esc(guest?.name || '')}" /></label>
-      <fieldset class="seg"><legend class="sr">${UI[lang].rsvp}</legend>
-        <label><input type="radio" name="att" value="yes" checked /><span>${UI[lang].yes}</span></label>
-        <label><input type="radio" name="att" value="no" /><span>${UI[lang].no}</span></label></fieldset>
-      <label class="seats-l"><span>${UI[lang].seats}</span><select name="seats">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${num(i + 1, lang).replace(/^[0٠]/, '')}</option>`).join('')}</select></label>
-      <label><span>${UI[lang].message}</span><textarea name="message" rows="3" maxlength="400"></textarea></label>
+      <label><span>${T().name}</span><input name="name" required autocomplete="name" value="${esc(guest?.name || '')}" /></label>
+      <fieldset class="seg"><legend class="sr">${T().rsvp}</legend>
+        <label><input type="radio" name="att" value="yes" checked /><span>${T().yes}</span></label>
+        <label><input type="radio" name="att" value="no" /><span>${T().no}</span></label></fieldset>
+      <label class="seats-l"><span>${T().seats}</span><select name="seats">${Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${num(i + 1, lang).replace(/^[0٠]/, '')}</option>`).join('')}</select></label>
+      <label><span>${T().message}</span><textarea name="message" rows="3" maxlength="400"></textarea></label>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-      <p class="err" role="alert" hidden>${UI[lang].error}</p>
-      <button class="btn solid" type="submit">${UI[lang].send}</button></form>`;
+      <p class="err" role="alert" hidden>${T().error}</p>
+      <button class="btn solid" type="submit">${T().send}</button></form>`;
     const f = box.querySelector('form');
     const seatsL = f.querySelector('.seats-l');
     f.addEventListener('change', () => { seatsL.hidden = f.att.value === 'no'; });
@@ -127,7 +129,7 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
       if (f.website.value) return;
       if (!f.name.value.trim()) { f.name.focus(); f.name.classList.add('bad'); return; }
       const rec = { slug: d.slug, token: token || '', name: f.name.value.trim(), attending: f.att.value === 'yes', seats: f.att.value === 'yes' ? Number(f.seats.value) : 0, message: f.message.value.trim(), lang, ts: new Date().toISOString() };
-      const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = UI[lang].sending;
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = T().sending;
       try {
         const ep = d.rsvp.endpoint;
         if (!ep || ep.includes('GOOGLE_APPS_SCRIPT_URL')) { console.info('[demo] RSVP (no endpoint configured):', rec); await new Promise((r) => setTimeout(r, 700)); }
@@ -135,15 +137,15 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
         rec.pid = rec.token || 'g' + Math.random().toString(36).slice(2, 8);
         localStorage.setItem(storeKey, JSON.stringify(rec));
         renderResult(box, rec, true);
-      } catch (err) { console.error(err); f.querySelector('.err').hidden = false; btn.disabled = false; btn.textContent = UI[lang].send; }
+      } catch (err) { console.error(err); f.querySelector('.err').hidden = false; btn.disabled = false; btn.textContent = T().send; }
     });
   }
 
   async function renderResult(box, rec, fresh) {
-    const u = UI[lang];
+    const u = T();
     box.innerHTML = `<div class="result"><p class="thanks">${rec.attending ? u.thanks : u.thanksNo}</p>
       ${rec.attending ? `<div class="pass" id="pass"><div class="pass-top"><span>${u.pass}</span>${ORNAMENT}</div>
-        <p class="pass-names">${esc(nm('bride'))} <em>&amp;</em> ${esc(nm('groom'))}</p><p class="pass-date">${dateLong(d.date)} · ${timeOnly(d.date)}</p>
+        <p class="pass-names">${esc(nm('bride'))}${nm('groom') ? ` <em>&amp;</em> ${esc(nm('groom'))}` : ''}</p><p class="pass-date">${dateLong(d.date)} · ${timeOnly(d.date)}</p>
         <canvas class="qr" width="180" height="180" aria-label="QR"></canvas>
         <dl><div><dt>${u.passFor}</dt><dd>${esc(rec.name)}</dd></div><div><dt>${u.admit}</dt><dd>${num(rec.seats, lang).replace(/^[0٠]/, '')}</dd></div></dl>
         <button class="btn solid save" type="button">${u.save}</button></div>` : ''}
@@ -172,13 +174,13 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     x.strokeStyle = v('--gold'); x.lineWidth = 3; x.strokeRect(40, 40, W - 80, H - 80); x.lineWidth = 1; x.strokeRect(58, 58, W - 116, H - 116);
     x.textAlign = 'center'; x.direction = lang === 'ar' ? 'rtl' : 'ltr';
     const disp = lang === 'ar' ? v('--names-font') : 'Cormorant Garamond';
-    x.fillStyle = v('--gold'); x.font = `500 44px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'Cormorant Garamond'}, serif`; x.fillText(UI[lang].pass, W / 2, 170);
-    x.fillStyle = v('--ink'); x.font = `${lang === 'ar' ? '' : 'italic '}120px ${disp}, serif`; x.fillText(`${nm('bride')} & ${nm('groom')}`, W / 2, 360);
+    x.fillStyle = v('--gold'); x.font = `500 44px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'Cormorant Garamond'}, serif`; x.fillText(T().pass, W / 2, 170);
+    x.fillStyle = v('--ink'); x.font = `${lang === 'ar' ? '' : 'italic '}120px ${disp}, serif`; x.fillText(names2().join(' & '), W / 2, 360);
     x.font = `40px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'EB Garamond'}, serif`; x.fillStyle = v('--ink-soft'); x.fillText(dateLong(d.date), W / 2, 450); x.fillText(timeOnly(d.date), W / 2, 508);
     const qc = document.createElement('canvas'); await QR.toCanvas(qc, payload, { width: 560, margin: 2, color: { dark: '#24243a', light: '#ffffff' } });
     x.fillStyle = '#fff'; x.fillRect(W / 2 - 310, 590, 620, 620); x.drawImage(qc, W / 2 - 280, 620);
     x.fillStyle = v('--ink'); x.font = `600 62px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'Cormorant Garamond'}, serif`; x.fillText(rec.name, W / 2, 1320);
-    x.fillStyle = v('--ink-soft'); x.font = `40px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'EB Garamond'}, serif`; x.fillText(`${UI[lang].admit}: ${num(rec.seats, lang).replace(/^[0٠]/, '')}`, W / 2, 1396);
+    x.fillStyle = v('--ink-soft'); x.font = `40px ${lang === 'ar' ? 'IBM Plex Sans Arabic' : 'EB Garamond'}, serif`; x.fillText(`${T().admit}: ${num(rec.seats, lang).replace(/^[0٠]/, '')}`, W / 2, 1396);
     return new Promise((r) => c.toBlob(r, 'image/png'));
   }
 
@@ -196,7 +198,7 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     };
     const loop = () => {
       const diff = target - Date.now();
-      if (diff <= 0) { cellsBox.hidden = true; done.hidden = false; done.textContent = Date.now() - target < 864e5 ? UI[lang].today : UI[lang].after; return; }
+      if (diff <= 0) { cellsBox.hidden = true; done.hidden = false; done.textContent = Date.now() - target < 864e5 ? T().today : T().after; return; }
       const s = Math.floor(diff / 1000);
       set('days', Math.floor(s / 86400)); set('hours', Math.floor(s / 3600) % 24); set('minutes', Math.floor(s / 60) % 60); set('seconds', s % 60);
     };
@@ -257,7 +259,7 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     root.querySelectorAll('.cal > button').forEach((b) => b.addEventListener('click', () => { const o = b.parentElement.classList.toggle('open'); b.setAttribute('aria-expanded', o); }));
     root.querySelectorAll('[data-ics]').forEach((b) => b.addEventListener('click', () => {
       const v = b.closest('.venue'), i = [...root.querySelectorAll('.venue')].indexOf(v), vn = visibleVenues()[i];
-      downloadIcs(calendarEvent({ title: coupleTitle(), start: vn.date || d.date, location: `${L(vn.name, lang)}, ${L(vn.address, lang)}`, details: UI[lang].invite }), d.slug);
+      downloadIcs(calendarEvent({ title: coupleTitle(), start: vn.date || d.date, location: `${L(vn.name, lang)}, ${L(vn.address, lang)}`, details: T().invite }), d.slug);
     }));
     root.querySelector('.lang-btn').addEventListener('click', () => onLang());
     root.querySelector('.fab').addEventListener('click', () => audio.toggle());
@@ -267,13 +269,15 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
 
   function mount() {
     clearInterval(tick); ctx?.revert();
-    root.innerHTML = `<main>${hero()}${countdown()}${story()}${day()}${celebration()}${rsvp()}</main>${footer()}${fab()}`;
+    const S = { count: countdown, story, day, celebration, rsvp };
+    const order = (d.sections || ['count', 'story', 'day', 'celebration', 'rsvp']).filter((k) => S[k] && !(k === 'story' && !d.story?.length) && !(k === 'day' && !d.schedule?.length) && !(k === 'celebration' && !visibleVenues().length));
+    root.innerHTML = `<main>${hero()}${order.map((k) => S[k]()).join('')}</main>${footer()}${fab()}`;
     animate(); wire();
     root.querySelector('.fab').classList.toggle('on', audio.playing);
     if (!lenis && !reduce()) {
       lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
       lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+      lenisFn = (t) => lenis.raf(t * 1000); gsap.ticker.add(lenisFn); gsap.ticker.lagSmoothing(0);
     }
     requestAnimationFrame(() => ScrollTrigger.refresh());
   }
@@ -282,6 +286,12 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
   return {
     mount, playHero,
     setLang(l) { lang = l; const y = scrollY; mount(); playHero().progress(1); scrollTo(0, y); },
+    update(nd, { guest: ng, token: nt, lang: nl } = {}) {
+      d = nd; th = THEMES[d.theme] || THEMES.mediterranean; guest = ng ?? null; token = nt ?? token; if (nl) lang = nl;
+      const y = lenis ? lenis.scroll : scrollY; mount(); playHero().progress(1); lenis ? lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y);
+    },
+    scrollTo(sel) { const el = root.querySelector(sel); if (!el) return; lenis ? lenis.scrollTo(el, { duration: 1.1 }) : el.scrollIntoView({ behavior: 'smooth' }); },
+    destroy() { clearInterval(tick); ctx?.revert(); ScrollTrigger.getAll().forEach((s) => s.kill()); lenisFn && gsap.ticker.remove(lenisFn); lenis?.destroy(); root.innerHTML = ''; },
     lock(on) { document.documentElement.classList.toggle('locked', on); on ? lenis?.stop() : lenis?.start(); },
   };
 }

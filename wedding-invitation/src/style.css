@@ -9,13 +9,24 @@
 [data-theme='mediterranean'] {
   --paper: #f8f3ea; --paper2: #efe6d8; --ink: #34345c; --ink-soft: #5d5a82; --accent: #b49bd3; --gold: #b08d4e; --blue: #2f5f9a;
   --sage: #8fae8b; --hero-ink: #2f2f66; --hero-shadow: rgba(255, 255, 255, .55); --dark: #0f2a27; --dark-ink: #f4ead6;
-  --ic1: #e9a0b6; --ic2: #7fa3cf; --ic3: #d6b25e; --ic4: #c9b5e3; --names-font: 'Aref Ruqaa';
+  --ic1: #e9a0b6; --ic2: #7fa3cf; --ic3: #d6b25e; --ic4: #c9b5e3; --names-font: 'Aref Ruqaa'; --env-a: #fbf6ec; --env-b: #efe4d3; --rb1: #fff; --rb2: #efe8f7;
 }
 [data-theme='kuwaiti-heritage'] {
   --f-ar-names: 'Reem Kufi', 'Noto Naskh Arabic', serif;
   --paper: #f5ecda; --paper2: #ead9b8; --ink: #4a1a24; --ink-soft: #7a4a4f; --accent: #9b2335; --gold: #a87a2c; --blue: #1d2a52;
   --sage: #6b8f63; --hero-ink: #fff1d6; --hero-shadow: rgba(40, 10, 40, .55); --dark: #0c1530; --dark-ink: #f7e9c8;
-  --ic1: #a02a3d; --ic2: #1d2a52; --ic3: #c99a3c; --ic4: #e1b983; --names-font: 'Reem Kufi';
+  --ic1: #a02a3d; --ic2: #1d2a52; --ic3: #c99a3c; --ic4: #e1b983; --names-font: 'Reem Kufi'; --env-a: #f7ecd6; --env-b: #e8d5b0;
+}
+[data-theme='garden'] {
+  --paper: #f6f8ef; --paper2: #e9eedb; --ink: #2f4a3c; --ink-soft: #5b7566; --accent: #8fb39a; --gold: #b3925a; --blue: #4d7a66;
+  --sage: #7fa88a; --hero-ink: #2c4a3a; --hero-shadow: rgba(255, 255, 255, .6); --dark: #11271d; --dark-ink: #f1efdc;
+  --ic1: #f0a99a; --ic2: #7fa88a; --ic3: #d9b25e; --ic4: #cfe3cf; --names-font: 'Aref Ruqaa'; --env-a: #fbf8ee; --env-b: #ece6d2;
+}
+[data-theme='royal-night'] {
+  --f-ar-names: 'Reem Kufi', 'Noto Naskh Arabic', serif;
+  --paper: #121a3d; --paper2: #0c1230; --ink: #f2e6c4; --ink-soft: #c9bd98; --accent: #d9b86a; --gold: #d9b86a; --blue: #8ea2d8;
+  --sage: #6f8fb0; --hero-ink: #f6e9c6; --hero-shadow: rgba(5, 8, 30, .7); --dark: #070b22; --dark-ink: #f6e9c6;
+  --ic1: #d9b86a; --ic2: #8ea2d8; --ic3: #f0d98a; --ic4: #3a4a8a; --names-font: 'Reem Kufi'; --env-a: #1c2550; --env-b: #10173a;
 }
 html[lang='ar'] { --display: var(--f-ar-names); --body: var(--f-ar); --ls: 0; }
 html[lang='en'] { --display: var(--f-en-d); --body: var(--f-en); --ls: .02em; }
@@ -85,10 +96,8 @@ body::after { /* printed-paper grain over everything */
 html[lang='ar'] .seal { font-family: var(--f-ar-names); font-size: .95rem; }
 .bow { top: 28%; left: 50%; width: 38%; margin-left: -19%; z-index: 9; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .25)); }
 .bow svg { width: 100%; height: auto; }
-[data-theme='mediterranean'] .env-screen, .env-screen[data-theme='mediterranean'] { --env-a: #fbf6ec; --env-b: #efe4d3; }
-.env-screen[data-theme='kuwaiti-heritage'] { --env-a: #f7ecd6; --env-b: #e8d5b0; }
-.env-screen[data-theme='kuwaiti-heritage'] .env-pocket::before { content: ''; position: absolute; inset-inline: 0; bottom: 14%; height: 9%; background: repeating-linear-gradient(90deg, #a02a3d 0 12px, #1b1b1b 12px 18px, #f7ecd6 18px 24px, #a02a3d 24px 36px); opacity: .85; clip-path: polygon(0 50%, 3% 0, 6% 50%, 3% 100%); }
-.env-screen[data-theme='kuwaiti-heritage'] .env-pocket::before { clip-path: none; mask: linear-gradient(90deg, #000 0 100%); }
+[data-theme='kuwaiti-heritage'] .env-pocket::before { content: ''; position: absolute; inset-inline: 0; bottom: 14%; height: 9%; background: repeating-linear-gradient(90deg, #a02a3d 0 12px, #1b1b1b 12px 18px, #f7ecd6 18px 24px, #a02a3d 24px 36px); opacity: .85; clip-path: polygon(0 50%, 3% 0, 6% 50%, 3% 100%); }
+[data-theme='kuwaiti-heritage'] .env-pocket::before { clip-path: none; mask: linear-gradient(90deg, #000 0 100%); }
 .env-screen.opening { pointer-events: none; }
 
 /* ============ shared sections ============ */
@@ -210,3 +219,8 @@ html[dir='rtl'] .cal-menu { transform: translateX(50%); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* light "paper" surfaces keep dark text even on dark palettes (e.g. royal-night) */
+.pass { --ink: #24243a; --ink-soft: #5d5a82; color: #24243a; }
+.form input:not([type=radio]), .form select, .form textarea { color: #24243a; }
+.seg label span { background: transparent; }

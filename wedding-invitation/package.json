@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite",
     "art": "node scripts/gen-art.mjs",
-    "build": "vite build && node scripts/build-pages.mjs",
+    "build": "vite build && node scripts/manifest.mjs dist / && node scripts/build-pages.mjs",
     "preview": "vite preview",
     "og": "node scripts/make-og.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "gsap": "^3.12.5",
     "lenis": "^1.1.13",
     "qrcode": "^1.5.4"

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="engine-url" content="index.html" />
+  <title>استيديو الدعوات · Invitation Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Aref+Ruqaa:wght@700&display=swap" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">💌</span><b>استيديو الدعوات</b></div>
+    <div class="proj"><select id="projSel" aria-label="المشروع"></select><input id="projName" aria-label="اسم المشروع" />
+      <button class="ic" data-top="new" title="مشروع جديد">＋</button><button class="ic" data-top="dup" title="نسخ المشروع">⧉</button><button class="ic" data-top="del" title="حذف">🗑</button></div>
+    <div class="hist"><button class="ic" data-top="undo" title="تراجع (Ctrl+Z)">↶</button><button class="ic" data-top="redo" title="إعادة">↷</button><span id="saved" class="saved">محفوظ ✓</span></div>
+  </header>
+  <div class="app">
+    <nav class="rail" id="rail" aria-label="الأقسام"></nav>
+    <section class="panel" id="panel" aria-live="off"></section>
+    <section class="stage" id="stage">
+      <div class="tools" id="tools"></div>
+      <div class="device-wrap" id="devWrap"><div class="device" id="device"><iframe id="preview" title="معاينة الدعوة" allow="autoplay"></iframe></div></div>
+    </section>
+  </div>
+  <div class="mtabs" id="mtabs"><button data-m="panel" class="on">✏️ تعديل</button><button data-m="stage">👁 معاينة</button></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/src/studio/studio.js"></script>
+</body>
+</html>

@@ -17,6 +17,7 @@ for (const f of readdirSync(join(dist, 'data')).filter((x) => x.endsWith('.json'
   const hasImg = existsSync(join(dist, img));
   const abs = (u) => (origin ? origin + u : u);
   const block = `<!--OG-->
+  <meta name="invite-slug" content="${d.slug}" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="${esc(og.title || d.slug)}" />
   <meta property="og:description" content="${esc(og.description || '')}" />

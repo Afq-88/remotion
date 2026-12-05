@@ -9,6 +9,8 @@ export const THEMES = {
     envelope: ['#fbf6ec', '#efe4d3'],
     defaultIcon: 'toast',
   },
+  garden: { ext: 'svg', meta: '#f3f6ec', seal: { symbol: 'initials' }, ribbon: ['#f4c6b4', '#e0a08a'], envelope: ['#fbf8ee', '#ece6d2'], defaultIcon: 'bouquet' },
+  'royal-night': { ext: 'svg', meta: '#10173a', seal: { symbol: 'initials' }, ribbon: ['#d9b86a', '#a8863a'], envelope: ['#1c2550', '#10173a'], defaultIcon: 'moon' },
   'kuwaiti-heritage': {
     ext: 'svg',
     meta: '#f1e4cc',
@@ -19,4 +21,11 @@ export const THEMES = {
   },
 };
 export const BASE = import.meta.env.BASE_URL;
-export const asset = (theme, name) => `${BASE}themes/${theme}/${name}.${THEMES[theme].ext}`;
+let OVERRIDES = {};
+/** custom artwork: { 'hero-sky': 'custom/sky.webp' | data: URL, ... } */
+export const setAssets = (o) => { OVERRIDES = o || {}; };
+export const asset = (theme, name) => {
+  const o = OVERRIDES[name];
+  if (o) return /^(data:|blob:|https?:)/.test(o) ? o : BASE + o.replace(/^\//, '');
+  return `${BASE}themes/${theme}/${name}.${(THEMES[theme] || THEMES.mediterranean).ext}`;
+};

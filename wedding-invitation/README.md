@@ -1,4 +1,7 @@
-# 💌 Luxury Digital Wedding Invitation
+# 💌 Luxury Digital Invitation + Invitation Studio
+
+> **جديد: استيديو الدعوات** — `npm run dev` ثم افتح `/studio.html`. محرّر بصري كامل (معاينة حيّة للدعوة الحقيقية) يصنع دعوات زفاف/خطوبة/عيد ميلاد/تخرج/مولود/مناسبة أخرى، ويصدّرها كموقع جاهز للنشر.
+
 
 دعوة زفاف رقمية فاخرة · mobile-first · Vite + vanilla JS · GSAP + ScrollTrigger + Lenis · عربي/English (RTL/LTR)
 
@@ -82,3 +85,25 @@ After a "yes", the guest gets an **entry pass** with a QR (`INV|<slug>|<token>|<
 - [ ] AR ⇄ EN switch keeps scroll position and RTL/LTR flips
 - [ ] Real device: iOS Safari share-sheet "Save Image", Android Chrome download
 - [ ] Lighthouse mobile (Perf ≥ 85, A11y ≥ 95) — run on the deployed URL after swapping in your final WebP art (not measured here)
+
+
+---
+
+## 🎬 Invitation Studio (`/studio.html`)
+
+| التبويب | ماذا يفعل |
+|---|---|
+| 🏠 الأساسيات | نوع المناسبة (يغيّر النصوص الجاهزة)، الأسماء (مضيف واحد أو اثنان)، الموعد + فرق التوقيت، المدينة، عبارة الدعوة، اللغات والرابط |
+| 🎨 المظهر | ٤ أجواء فنية، ٨ لوحات ألوان جاهزة + ١٦ لون قابل للتعديل، ٤ خطوط قابلة للاختيار، رفع لوحاتك الخاصة (تُضغط إلى WebP) |
+| 📝 المحتوى | القصة، البرنامج (١٢ أيقونة مرسومة)، القاعات (نساء/رجال/الجميع + وقت مستقل)، الزي، الموسيقى |
+| 🧩 الأقسام | تفعيل/إخفاء وترتيب الأقسام |
+| 👥 الضيوف | رموز فريدة، إضافة جماعية، واتساب بنقرة، CSV، **معاينة كأي ضيف** (أرقام الجوال لا تُنشر) |
+| 📊 الردود | ربط Google Sheets + كود Apps Script |
+| ✅ الفحص | «مدقق جودة»: نصوص ناقصة، روابط، ضيوف بلا قاعة، تباين الألوان WCAG |
+| 🪄 مختبر الصور | يبني أوامر Midjourney/Nano Banana **من ألوان مشروعك** |
+| 📤 التصدير | ZIP موقع كامل (مع صفحة OG وصورة المعاينة)، JSON، بطاقات صور (ستوري/مربع/1200×630) |
+
+* المعاينة هي **المحرّك الحقيقي** داخل iframe (جوال/تابلت/حاسوب، عربي/EN، كضيف معيّن، قفز بين الأقسام).
+* المشاريع تُحفظ تلقائياً في المتصفح (تراجع/إعادة `Ctrl+Z`). صدّر JSON للنسخ الاحتياطي.
+* تصدير ZIP يحتاج النسخة المبنية (`npm run build && npm run preview`) لأنها تولّد `engine-manifest.json`.
+* حقول اختيارية جديدة في `invite.json`: `event`, `kicker`, `palette`, `fonts`, `assets`, `sections`.

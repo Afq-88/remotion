@@ -37,3 +37,33 @@ export const UI = {
 /** resolve a localisable value: string | {ar,en} */
 export const L = (v, lang) => (v && typeof v === 'object' && !Array.isArray(v) ? v[lang] ?? v.ar ?? v.en ?? '' : v ?? '');
 export const num = (n, lang) => String(n).padStart(2, '0').replace(/\d/g, (d) => (lang === 'ar' ? '٠١٢٣٤٥٦٧٨٩'[d] : d));
+
+/** Event-type copy presets. `title(a,b)` builds the aria/calendar title. */
+export const EVENTS = {
+  wedding: { label: 'زفاف', ar: { invite: 'يتشرف أهل العروسين بدعوتكم لحضور حفل زفاف', celebration: 'حفل الزفاف', story: 'قصتنا' }, en: {},
+    title: (l, a, b) => (l === 'ar' ? `زفاف ${a} و${b}` : `${a} & ${b}'s Wedding`) },
+  engagement: { label: 'خطوبة', ar: { invite: 'يسعدنا دعوتكم لحضور حفل خطوبة', celebration: 'حفل الخطوبة', story: 'حكايتنا' },
+    en: { invite: 'You are warmly invited to the engagement of', celebration: 'The Engagement', story: 'Our Story' },
+    title: (l, a, b) => (l === 'ar' ? `خطوبة ${a} و${b}` : `${a} & ${b}'s Engagement`) },
+  birthday: { label: 'عيد ميلاد', ar: { invite: 'يسعدنا دعوتكم للاحتفال بعيد ميلاد', celebration: 'الاحتفال', story: 'رحلتي' },
+    en: { invite: 'Join us to celebrate the birthday of', celebration: 'The Party', story: 'The Journey' },
+    title: (l, a) => (l === 'ar' ? `عيد ميلاد ${a}` : `${a}'s Birthday`) },
+  graduation: { label: 'تخرج', ar: { invite: 'بكل فخر ندعوكم لحضور حفل تخرج', celebration: 'حفل التخرج', story: 'المشوار' },
+    en: { invite: 'With great pride, we invite you to the graduation of', celebration: 'The Ceremony', story: 'The Journey' },
+    title: (l, a) => (l === 'ar' ? `حفل تخرج ${a}` : `${a}'s Graduation`) },
+  baby: { label: 'مولود جديد', ar: { invite: 'يسعدنا دعوتكم للاحتفال بقدوم المولود', celebration: 'حفل الاستقبال', story: 'حكاية الانتظار' },
+    en: { invite: 'Please join us to welcome', celebration: 'The Welcome', story: 'The Wait' },
+    title: (l, a) => (l === 'ar' ? `استقبال ${a}` : `Welcoming ${a}`) },
+  custom: { label: 'مناسبة أخرى', ar: { invite: 'يسرنا دعوتكم لحضور', celebration: 'المناسبة', story: 'عن المناسبة' },
+    en: { invite: 'You are cordially invited to', celebration: 'The Event', story: 'About' },
+    title: (l, a, b) => (b ? `${a} & ${b}` : a) },
+};
+/** UI strings for a language, specialised by event type + the host's own invitation line. */
+export function ui(lang, d) {
+  const ev = EVENTS[d?.event] || EVENTS.wedding;
+  const custom = d?.kicker?.[lang];
+  return { ...UI[lang], ...(ev[lang] || {}), ...(custom ? { invite: custom } : {}), ...(d?.texts?.[lang] || {}) };
+}
+export const eventTitle = (d, lang, a, b) => (EVENTS[d?.event] || EVENTS.wedding).title(lang, a, b);
+
+export const SINGLE = new Set(['birthday', 'graduation', 'baby']);

@@ -1,10 +1,11 @@
 import gsap from 'gsap';
-import { L, UI } from './i18n.js';
+import { UI, ui, SINGLE } from './i18n.js';
 import { THEMES, asset } from './themes.js';
 
 const initials = (d, lang) => {
-  const a = lang === 'ar' ? d.couple.brideAr : d.couple.bride, b = lang === 'ar' ? d.couple.groomAr : d.couple.groom;
-  return lang === 'ar' ? `${[...a][0]}·${[...b][0]}` : `${a[0]}·${b[0]}`.toUpperCase();
+  const a = (lang === 'ar' ? d.couple.brideAr : d.couple.bride) || '', b = SINGLE.has(d.event) ? '' : (lang === 'ar' ? d.couple.groomAr : d.couple.groom) || '';
+  const r = [[...a][0], [...b][0]].filter(Boolean).join('·');
+  return lang === 'ar' ? r : r.toUpperCase();
 };
 export const bowSvg = () => `<svg viewBox="0 0 120 80" aria-hidden="true"><defs><linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--rb1)"/><stop offset="1" stop-color="var(--rb2)"/></linearGradient></defs>
 <path d="M60 40C40 6 6 4 6 28s34 22 54 12z" fill="url(#rb)"/><path d="M60 40C80 6 114 4 114 28s-34 22-54 12z" fill="url(#rb)"/>
@@ -13,12 +14,12 @@ export const bowSvg = () => `<svg viewBox="0 0 120 80" aria-hidden="true"><defs>
 <rect x="50" y="30" width="20" height="22" rx="8" fill="url(#rb)"/><path d="M53 34q7-4 14 0" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/></svg>`;
 
 export function mountEnvelope(root, { data, lang, guest, onLang }) {
-  const th = THEMES[data.theme], u = UI[lang];
-  const nm = (k) => (lang === 'ar' ? data.couple[k + 'Ar'] : data.couple[k]);
+  const th = THEMES[data.theme] || THEMES.mediterranean, u = ui(lang, data), pal = data.palette || {};
+  const nm = (k) => (k === 'groom' && SINGLE.has(data.event) ? '' : lang === 'ar' ? data.couple[k + 'Ar'] : data.couple[k]);
   const dt = new Date(data.date);
   const dateStr = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: data.tz }).format(dt);
   root.innerHTML = `
-  <div class="env-screen" data-theme="${data.theme}">
+  <div class="env-screen">
     <button class="lang-mini" type="button">${u.lang}</button>
     <div class="env-stage">
       <p class="greet" ${guest ? '' : 'hidden'}>${guest ? `${u.welcome} <b>${guest.name}</b>` : ''}</p>
@@ -26,7 +27,7 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
         <div class="env-back"></div>
         <div class="env-lining"></div>
         <div class="env-card"><img src="${asset(data.theme, 'hero-sky')}" alt="" decoding="async" fetchpriority="high"/>
-          <div class="card-inner"><span class="c-orn">❖</span><span class="c-n">${nm('bride')}</span><span class="c-amp">${lang === 'ar' ? '&' : '&'}</span><span class="c-n">${nm('groom')}</span><span class="c-date">${dateStr}</span></div></div>
+          <div class="card-inner"><span class="c-orn">❖</span><span class="c-n">${nm('bride')}</span>${nm('groom') ? `<span class="c-amp">&amp;</span><span class="c-n">${nm('groom')}</span>` : ''}<span class="c-date">${dateStr}</span></div></div>
         <div class="env-pocket"><svg viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62L50 18L100 62M0 0L38 62M100 0L62 62" fill="none" stroke="var(--gold)" stroke-opacity=".35" stroke-width=".5" vector-effect="non-scaling-stroke"/></svg></div>
         <div class="env-cover"></div>
         <div class="env-flap"><div class="f-front"></div><div class="f-back"></div></div>
@@ -39,7 +40,7 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
   </div>`;
   const q = (s) => root.querySelector(s);
   const el = { screen: q('.env-screen'), env: q('.env'), flap: q('.env-flap'), lining: q('.env-lining'), card: q('.env-card'), pocket: q('.env-pocket'), cover: q('.env-cover'), rl: q('.ribbon.rl'), rr: q('.ribbon.rr'), bow: q('.bow'), seal: q('.seal'), hint: q('.hint'), stage: q('.env-stage'), greet: q('.greet') };
-  el.screen.style.setProperty('--rb1', th.ribbon[0]); el.screen.style.setProperty('--rb2', th.ribbon[1]);
+  el.screen.style.setProperty('--rb1', pal.ribbon1 || th.ribbon[0]); el.screen.style.setProperty('--rb2', pal.ribbon2 || pal.ribbon1 || th.ribbon[1]);
   q('.lang-mini').addEventListener('click', () => onLang());
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

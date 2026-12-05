@@ -367,6 +367,99 @@ function kuwaiti() {
   write(T, 'venue.svg', svg(W, H, v, 5));
 }
 
+
+/* ===================================================================== */
+/*  THEME 3 — GARDEN BLOOM                                                */
+/* ===================================================================== */
+function garden() {
+  const T = 'garden', W = 1080, H = 1920;
+  let r = rng(121);
+  let sky = `<defs>${grad('sk', [[0, '#d5ecdc'], [0.5, '#f1efd9'], [1, '#fde6d2']])}<radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sk)"/><circle cx="780" cy="560" r="420" fill="url(#sun)"/><g filter="url(#paint1)">${strokes(r, W, H, ['#ffffff', '#bfe0cb', '#fbd3bd'], 40, 0.16)}`;
+  for (let i = 0; i < 8; i++) sky += cloud(r, r() * W, 180 + i * 150, 380 + r() * 300, '#ffffff', 0.55);
+  write(T, 'hero-sky.svg', svg(W, H, sky + '</g>', 1));
+
+  r = rng(131);
+  let sc = `<defs>${grad('h1', [[0, '#b9d8b0'], [1, '#8fbf9a']])}${grad('h2', [[0, '#8fbf9a'], [1, '#5f9a78']])}${grad('h3', [[0, '#5f9a78'], [1, '#3f7a60']])}</defs><g filter="url(#paint2)">`;
+  sc += `<path d="M-40 1020Q300 900 620 990T1120 940V1920H-40Z" fill="url(#h1)"/><path d="M-40 1180Q260 1080 560 1160T1120 1110V1920H-40Z" fill="url(#h2)"/><path d="M-40 1380Q300 1290 600 1360T1120 1320V1920H-40Z" fill="url(#h3)"/>`;
+  for (let i = 0; i < 9; i++) { const x = 60 + r() * 960, y = 1000 + r() * 200, h = 90 + r() * 90; sc += `<path d="${blob(r, x, y - h / 2, 26, h / 2, 0.1)}" fill="#3f7a60"/><path d="${blob(r, x - 40, y - h / 2 - 20, 48, 40)}" fill="#7fb28a" opacity="0"/>`; }
+  // pergola arch with garland
+  sc += `<g transform="translate(540 1130)"><rect x="-120" y="-250" width="22" height="260" fill="#f6f1e4"/><rect x="98" y="-250" width="22" height="260" fill="#f6f1e4"/><path d="M-120 -250a120 120 0 0 1 240 0" fill="none" stroke="#f6f1e4" stroke-width="22"/></g>`;
+  for (let i = 0; i < 26; i++) { const a = Math.PI * (i / 25); sc += flower(r, 540 - Math.cos(a) * 120 + (r() - 0.5) * 20, 880 - Math.sin(a) * 120 + (r() - 0.5) * 16, 18 + r() * 10, ['#f4b9b0', '#fbe3dc', '#ffffff', '#e89aa0']); }
+  for (let i = 0; i < 90; i++) sc += `<circle cx="${f(r() * W)}" cy="${f(1000 + r() * 800)}" r="${f(3 + r() * 5)}" fill="${pick(r, ['#f4b9b0', '#fbe3dc', '#ffffff', '#f7d98a'])}" opacity=".8"/>`;
+  write(T, 'hero-scene.svg', svg(W, H, sc + '</g>', 2));
+
+  r = rng(141);
+  const ro = { wood: '#6d8461', leaves: ['#6f9a7c', '#8fb39a', '#a7c4a0'], flowers: ['#f4b9b0', '#fbe3dc', '#ffffff', '#e89aa0', '#f7c9a5'], ctr: '#f1c76a', size: 38, petals: 6 };
+  let fg = '<g filter="url(#paint3)">';
+  fg += branch(r, [-20, 100], [260, 80], [520, 260], { ...ro, w: 8, n: 16 }) + branch(r, [W + 20, 120], [W - 250, 100], [W - 500, 300], { ...ro, w: 8, n: 16 });
+  fg += branch(r, [-20, H - 40], [230, H - 300], [480, H - 140], { ...ro, w: 9, n: 15 }) + branch(r, [W + 20, H - 60], [W - 230, H - 320], [W - 500, H - 130], { ...ro, w: 9, n: 15 });
+  write(T, 'hero-fore.svg', svg(W, H, fg + '</g>', 3));
+  write(T, 'frame.svg', floralFrame(151, { flowers: ro.flowers, leaves: ro.leaves, ctr: '#f1c76a', tile: ['#7fa88a', '#ffffff'], fruit: null, size: 36 }));
+
+  r = rng(161);
+  let cl = `<defs>${grad('cs', [[0, '#cfe8d6'], [0.5, '#f1efd9'], [1, '#fbdcc7']])}</defs><rect width="1600" height="2000" fill="url(#cs)"/><g filter="url(#paint4)">${strokes(r, 1600, 2000, ['#ffffff', '#bfe0cb', '#fbd3bd'], 60, 0.18)}`;
+  for (let i = 0; i < 26; i++) { const x = r() * 1600, y = 80 + r() * 1840, w = 360 + r() * 360; for (const dx of [-1600, 0, 1600]) cl += cloud(rng(i * 11 + 5), x + dx, y, w, '#ffffff', 0.6); }
+  write(T, 'clouds.svg', svg(1600, 2000, cl + '</g>', 4, '', ' preserveAspectRatio="none"'));
+
+  r = rng(171);
+  let v = `<defs>${grad('vd', [[0, '#0d2a22'], [0.5, '#0a2019'], [1, '#06130e']])}<radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe3a0" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#vd)"/><g filter="url(#paint5)">`;
+  for (let i = 0; i < 60; i++) v += `<circle cx="${f(r() * W)}" cy="${f(r() * 480)}" r="${f(1 + r() * 2)}" fill="#fff6dc" opacity="${f(0.3 + r() * 0.6)}"/>`;
+  for (let i = 0; i < 12; i++) v += `<path d="${blob(r, r() * W, 700 + r() * 200, 60 + r() * 50, 200 + r() * 120, 0.12)}" fill="#0c2e24"/>`;
+  v += `<path d="M300 1100V860a240 240 0 0 1 480 0V1100" fill="none" stroke="#d9c9a0" stroke-width="16"/></g>`;
+  for (let i = 0; i < 40; i++) v += `<circle cx="${f(60 + r() * 960)}" cy="${f(560 + r() * 560)}" r="${f(14 + r() * 24)}" fill="url(#gl)"/>`;
+  write(T, 'venue.svg', svg(W, H, v, 5));
+}
+
+/* ===================================================================== */
+/*  THEME 4 — ROYAL NIGHT                                                 */
+/* ===================================================================== */
+function royal() {
+  const T = 'royal-night', W = 1080, H = 1920, GOLD = '#d9b86a';
+  let r = rng(181);
+  let sky = `<defs>${grad('sk', [[0, '#080c26'], [0.4, '#162058'], [0.75, '#3a3470'], [1, '#6a4a82']])}<radialGradient id="mg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#sk)"/><circle cx="800" cy="330" r="260" fill="url(#mg)"/>`;
+  for (let i = 0; i < 160; i++) sky += `<circle cx="${f(r() * W)}" cy="${f(r() * 1200)}" r="${f(0.7 + r() * 2.2)}" fill="#fff6dc" opacity="${f(0.25 + r() * 0.7)}"/>`;
+  sky += `<path d="M830 250a110 110 0 1 0 60 200A90 90 0 0 1 830 250z" fill="#f6e7b4"/><g filter="url(#paint1)">${strokes(r, W, H, ['#6a4a82', '#3a4a9a', '#d9b86a'], 24, 0.1)}</g>`;
+  write(T, 'hero-sky.svg', svg(W, H, sky, 1));
+
+  r = rng(191);
+  let sc = `<defs>${grad('wt', [[0, '#2a2a66'], [1, '#080c26']])}</defs><g filter="url(#paint2)"><rect x="-20" y="1250" width="${W + 40}" height="700" fill="url(#wt)"/>`;
+  const dome = (x, y, w, h) => `<path d="M${x - w / 2} ${y}Q${x - w / 2} ${y - h} ${x} ${y - h * 1.15}Q${x + w / 2} ${y - h} ${x + w / 2} ${y}Z" fill="#0b0f2e"/><path d="M${x} ${y - h * 1.15}V${y - h * 1.5}" stroke="${GOLD}" stroke-width="4"/><circle cx="${x}" cy="${y - h * 1.55}" r="7" fill="${GOLD}"/>`;
+  const mina = (x, y, h) => `<rect x="${x - 14}" y="${y - h}" width="28" height="${h}" fill="#0b0f2e"/><path d="M${x - 20} ${y - h}h40l-20 -50z" fill="#0b0f2e"/><circle cx="${x}" cy="${y - h - 58}" r="5" fill="${GOLD}"/>`;
+  sc += `<rect x="150" y="1100" width="780" height="150" fill="#0b0f2e"/>` + dome(540, 1100, 360, 190) + dome(330, 1100, 160, 90) + dome(750, 1100, 160, 90) + mina(120, 1250, 360) + mina(960, 1250, 360) + mina(230, 1250, 250) + mina(850, 1250, 250);
+  for (let i = 0; i < 9; i++) sc += `<path d="M${200 + i * 85} 1250v-70a22 22 0 0 1 44 0v70z" fill="#ffcf72" opacity="${f(0.55 + r() * 0.4)}"/>`;
+  for (let i = 0; i < 30; i++) sc += `<ellipse cx="${f(540 + (r() - 0.5) * 520)}" cy="${1280 + i * 18}" rx="${f(30 + r() * 80)}" ry="3" fill="#ffcf72" opacity="${f(0.45 - i * 0.012)}"/>`;
+  write(T, 'hero-scene.svg', svg(W, H, sc + '</g>', 2));
+
+  const star8 = (cx, cy, R, sw = 2) => { let d = ''; for (let k = 0; k < 2; k++) { const a0 = (k * Math.PI) / 4; let pts = []; for (let i = 0; i < 4; i++) { const a = a0 + (i * Math.PI) / 2; pts.push(`${f(cx + R * Math.cos(a))} ${f(cy + R * Math.sin(a))}`); } d += `M${pts.join('L')}Z`; } return `<path d="${d}" fill="none" stroke="${GOLD}" stroke-width="${sw}"/>`; };
+  r = rng(201);
+  let fg = '<g>';
+  for (const [cx, cy] of [[0, 0], [W, 0], [0, H], [W, H]]) { for (let i = 1; i <= 6; i++) fg += `<circle cx="${cx}" cy="${cy}" r="${i * 62}" fill="none" stroke="${GOLD}" stroke-width="${i % 2 ? 2.4 : 1.2}" opacity="${f(0.9 - i * 0.1)}"/>`; for (let i = 0; i < 5; i++) fg += star8(cx + (cx ? -1 : 1) * (70 + i * 62), cy + (cy ? -1 : 1) * (70 + i * 62), 20 + i * 2); }
+  for (const x of [200, 880]) fg += `<path d="M${x} 0V150" stroke="${GOLD}" stroke-width="2"/><path d="M${x - 24} 150h48l-8 70h-32z" fill="#ffcf72" opacity=".9"/><path d="M${x - 24} 150q24 -26 48 0z" fill="${GOLD}"/><circle cx="${x}" cy="200" r="46" fill="#ffcf72" opacity=".18"/>`;
+  write(T, 'hero-fore.svg', svg(W, H, fg + '</g>', 3));
+
+  let fr = '<g>';
+  fr += `<rect x="60" y="60" width="780" height="1080" rx="24" fill="none" stroke="${GOLD}" stroke-width="5"/><rect x="82" y="82" width="736" height="1036" rx="14" fill="none" stroke="${GOLD}" stroke-width="1.6"/>`;
+  for (const [cx, cy] of [[60, 60], [840, 60], [60, 1140], [840, 1140]]) { fr += `<circle cx="${cx}" cy="${cy}" r="46" fill="#10173a" stroke="${GOLD}" stroke-width="3"/>` + star8(cx, cy, 30, 3); }
+  for (let i = 1; i < 14; i++) { fr += star8(60 + i * 60, 71, 7, 1.6) + star8(60 + i * 60, 1129, 7, 1.6); }
+  for (let i = 1; i < 18; i++) { fr += star8(71, 60 + i * 60, 7, 1.6) + star8(829, 60 + i * 60, 7, 1.6); }
+  write(T, 'frame.svg', svg(900, 1200, fr + '</g>', 6));
+
+  r = rng(211);
+  let cl = `<defs>${grad('cs', [[0, '#0b1030'], [0.5, '#1a2460'], [1, '#2f2a68']])}</defs><rect width="1600" height="2000" fill="url(#cs)"/><g filter="url(#paint4)">${strokes(r, 1600, 2000, ['#6a4a82', '#3a4a9a', '#d9b86a'], 50, 0.1)}</g>`;
+  for (let i = 0; i < 220; i++) { const x = r() * 1600, y = r() * 2000; for (const dx of [-1600, 0, 1600]) cl += `<circle cx="${f(x + dx)}" cy="${f(y)}" r="${f(0.8 + r() * 2.2)}" fill="#fff6dc" opacity="${f(0.2 + r() * 0.7)}"/>`; }
+  write(T, 'clouds.svg', svg(1600, 2000, cl, 4, '', ' preserveAspectRatio="none"'));
+
+  r = rng(221);
+  let v = `<defs>${grad('vd', [[0, '#0a0f30'], [0.5, '#121a48'], [0.85, '#090d28'], [1, '#05071a']])}<radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf72" stop-opacity=".95"/><stop offset="1" stop-color="#ffcf72" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#vd)"/>`;
+  for (let i = 0; i < 90; i++) v += `<circle cx="${f(r() * W)}" cy="${f(r() * 420)}" r="${f(0.8 + r() * 2)}" fill="#fff6dc" opacity="${f(0.2 + r() * 0.7)}"/>`;
+  for (const ax of [140, 400, 680, 940]) v += `<path d="M${ax - 100} 1250V760a100 100 0 0 1 200 0V1250z" fill="#0b1236" stroke="${GOLD}" stroke-width="5"/><path d="M${ax - 74} 1250V770a74 74 0 0 1 148 0V1250z" fill="#ffcf72" opacity=".22"/>`;
+  for (const cx of [270, 540, 810]) v += `<circle cx="${cx}" cy="640" r="120" fill="url(#gl)"/><path d="M${cx} 520V440M${cx - 46} 640h92M${cx - 30} 640l30 40 30 -40" stroke="${GOLD}" stroke-width="3" fill="none"/>`;
+  write(T, 'venue.svg', svg(W, H, v, 5));
+}
+
 mediterranean();
 kuwaiti();
+garden();
+royal();
 console.log('Artwork written to', root);

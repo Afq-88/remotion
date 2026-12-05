@@ -118,3 +118,9 @@ After a "yes", the guest gets an **entry pass** with a QR (`INV|<slug>|<token>|<
   ```
   Principles: ease-out entrances / ease-in exits, small travel, 40–140 ms stagger, focal content arrives in ≤ ~4 s, Arabic names reveal as one joined unit, `prefers-reduced-motion` → fades only.
 - Fixed: custom palettes/fonts are now applied on `<body>` as well as `<html>` (theme blocks match `[data-theme]` on both and used to shadow overrides).
+
+## Production system (Studio v3)
+
+- **غرفة الإنتاج** — 8-stage pipeline (design → content → music → guests → review → export → publish → follow-up) with automatic status, next-step suggestion, launch kit (link + QR + ready message), project brief notes, and a full-screen **presentation mode** (phone / tablet / desktop) for showing the invitation to clients.
+- **المصمم الإبداعي** (`src/studio/ideas.js`) — generator of coherent design concepts from 12 art "archetypes" × hue/saturation jitter × harmony schemes (with lockable theme/palette/fonts/motion/copy), designer tweaks (warmer, cooler, softer, richer, lighter, deeper), and a brainstorm of opening lines, surprise programme moments and hashtags.
+- **الموسيقى** — personal music: upload your own track (stored in IndexedDB; trimmed start, volume, fade, loop; shipped in the export as `audio/<slug>.<ext>`), or the built-in **composer** (`src/lib/audio.js`): 5 moods, key, tempo, density, and a recurring motif spelled from the couple's names. Data: `musicCfg {source,start,volume,fade,loop}`, `synth {mood,key,tempo,density,seed}`. Use only music you own or are licensed to use.

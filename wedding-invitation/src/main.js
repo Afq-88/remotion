@@ -1,6 +1,6 @@
 import './style.css';
 import { mountEnvelope } from './envelope.js';
-import { createAudio } from './lib/audio.js';
+import { createAudio, audioFor } from './lib/audio.js';
 import { ui } from './i18n.js';
 import { THEMES, BASE, setAssets } from './themes.js';
 
@@ -78,19 +78,20 @@ async function boot() {
   let token = new URLSearchParams(location.search).get('g');
   if (!token && BASE !== '/' && !metaSlug) token = Object.keys(data.guests || {})[0] || null; // demo greeting in preview builds
   prepare(data, token, (data.lang || ['ar']).includes(params.get('lang')) ? params.get('lang') : localStorage.getItem('lang:' + slug) || data.defaultLang);
-  S.audio = createAudio(BASE + (data.music || 'audio/track.mp3').replace(/^\//, ''));
+  S.audio = createAudio(...audioFor(data, BASE));
   S.appModule = import('./app.js'); // loads while the guest looks at the envelope
   showEnvelope();
 }
 
 /* ---------------- Studio live-preview protocol (iframe, #studio) ---------------- */
 function studioMode() {
-  S.audio = createAudio(BASE + 'audio/track.mp3');
+  S.audio = createAudio(null, { source: 'synth' }); let audioSig = '';
+  const syncAudio = (d) => { const [src, cfg] = audioFor(d, BASE), sig = JSON.stringify([src, cfg]); if (sig !== audioSig) { audioSig = sig; S.audio.configure(src, cfg); } };
   addEventListener('message', async (e) => {
     if (e.source !== parent) return;
     const m = e.data || {};
     if (m.type === 'invite:set') {
-      const first = !S.data, opts = m.opts || {};
+      const first = !S.data, opts = m.opts || {}; syncAudio(m.data);
       if (first || opts.reset) {
         S.app?.destroy(); S.app = null; S.started = false; envRoot.innerHTML = ''; if (!document.getElementById('envelope-root')) document.body.prepend(envRoot);
         prepare(m.data, m.token, m.lang); S.appModule = import('./app.js');

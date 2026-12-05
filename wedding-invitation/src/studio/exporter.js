@@ -1,5 +1,6 @@
 import { BASE } from '../themes.js';
 import { eventTitle, ui } from '../i18n.js';
+import { getMusic } from './blobstore.js';
 
 export const slugOk = (s) => /^[a-z0-9-]+$/.test(s || '');
 export function download(name, blob) {
@@ -78,6 +79,11 @@ export async function exportSite(project, { origin = '' } = {}) {
     const r = await fetch(BASE + f); if (!r.ok) continue;
     if (f === entry) text[f] = await r.text(); else out[f] = new Uint8Array(await r.arrayBuffer());
   }
+  if (d.musicCfg?.source === 'file') {
+    const m = await getMusic(project.id);
+    if (m) { const ext = (m.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3', path = `audio/${d.slug}.${ext}`; out[path] = new Uint8Array(await m.blob.arrayBuffer()); json.music = path; }
+    else { json.musicCfg = { ...json.musicCfg, source: 'synth' }; delete json.music; }
+  } else delete json.music;
   const page = slugPage(text[entry], d, man.base !== '/', origin);
   out['index.html'] = strToU8(page); out[`${d.slug}/index.html`] = strToU8(page);
   out[`data/${d.slug}.json`] = strToU8(JSON.stringify(json, null, 2));

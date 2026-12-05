@@ -1,9 +1,13 @@
 import './studio.css';
 import { BASE } from '../themes.js';
 import { ICONS } from '../lib/icons.js';
-import { EVENTS } from '../i18n.js';
+import { EVENTS, eventTitle } from '../i18n.js';
 import { ART_THEMES, EVENT_LIST, SINGLE_HOST, SLOTS, PALETTES, PAL_GROUPS, FONTS, ICON_NAMES, SECTIONS, OFFSETS, THEME_DEFAULTS, starter, normalize, uid } from './presets.js';
 import gsap from 'gsap';
+import QRCode from 'qrcode';
+import { createAudio, audioFor, MOODS, KEYS } from '../lib/audio.js';
+import { putMusic, getMusic, delMusic } from './blobstore.js';
+import { gallery, applyConcept, tweak, TWEAKS, ideaPack } from './ideas.js';
 import { runChecks } from './checks.js';
 import { review, rankDirections, applyDirection, directionPreview, buildPalette, SCHEMES, PAIRINGS, KICKERS } from './director.js';
 import { MOTION, MOTION_IDS, motionOf, sec, heroBudget } from '../motion.js';
@@ -12,6 +16,7 @@ import { exportSite, publishable, renderCard, download, slugOk } from './exporte
 
 /* ------------------------------------------------------------------ helpers */
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const set = (o, p, v) => { const ks = p.split('.'); let c = o; ks.forEach((k, i) => { if (i === ks.length - 1) c[k] = v; else { if (c[k] == null) c[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; c = c[k]; } }); };
@@ -31,7 +36,7 @@ function modal(title, html, wire) {
 /* ------------------------------------------------------------------ state */
 const DB_KEY = 'invitation-studio.v1';
 let db = { current: null, projects: [] };
-const S = { tone: '', pl: { color: '#b49bd3', scheme: 'analogous', mood: 'light' }, rev: [], tab: 'basics', plang: 'ar', ptoken: '', device: 'phone', ready: false, hist: [], hi: -1, lastSnap: '', jsonOpen: false };
+const S = { gen: { seed: 7, lock: {} }, idea: 3, gal: [], mus: null, aud: null, tone: '', pl: { color: '#b49bd3', scheme: 'analogous', mood: 'light' }, rev: [], tab: 'hub', plang: 'ar', ptoken: '', device: 'phone', ready: false, hist: [], hi: -1, lastSnap: '', jsonOpen: false };
 const cur = () => db.projects.find((p) => p.id === db.current);
 const D = () => cur().data;
 const DEVICES = { phone: [390, 844, 'جوال'], small: [360, 740, 'جوال صغير'], tablet: [768, 1024, 'تابلت'], desk: [1100, 700, 'حاسوب'] };
@@ -88,7 +93,7 @@ function restore() { cur().data = normalize(JSON.parse(S.hist[S.hi])); S.lastSna
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { if (e.target.matches('input,textarea') && !e.shiftKey) return; e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 
 /* ------------------------------------------------------------------ rail & panels */
-const TABS = [['basics', '🏠', 'الأساسيات'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
+const TABS = [['hub', '🚀', 'غرفة الإنتاج'], ['basics', '🏠', 'الأساسيات'], ['create', '✨', 'المصمم الإبداعي'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['music', '🎵', 'الموسيقى'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
 function renderRail() {
   const issues = runChecks(D()).filter((c) => c.level !== 'info').length;
   $('#rail').innerHTML = TABS.map(([id, ic, name]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}" aria-label="${name}"><i>${ic}</i><span>${name}</span>${id === 'checks' && issues ? `<em>${issues}</em>` : ''}${id === 'director' ? `<em class="sc">${review(D()).overall}</em>` : ''}</button>`).join('');
@@ -112,6 +117,51 @@ const PANELS = {
       card('الرابط واللغات', `${f('slug', 'اسم الرابط (slug)', { dir: 'ltr', ph: 'sara-ahmad' })}<div class="chips"><label class="chip"><input type="checkbox" data-lang="ar" ${d.lang.includes('ar') ? 'checked' : ''}><span>عربي</span></label><label class="chip"><input type="checkbox" data-lang="en" ${d.lang.includes('en') ? 'checked' : ''}><span>English</span></label></div>${sel('defaultLang', 'اللغة الافتراضية', [['ar', 'العربية'], ['en', 'English']])}`);
   },
 
+
+  hub() {
+    const d = D(), pj = cur(), done = (pj.priv.done ||= {}), r = review(d), errs = runChecks(d).filter((c) => c.level === 'err').length;
+    const names = !!d.couple.brideAr && (SINGLE_HOST.has(d.event) || !!d.couple.groomAr), stale = r.items.some((x) => x.dim === 'content' && /تجريبي|افتراضية/.test(x.title));
+    const hasMusic = d.musicCfg?.source === 'file' ? !!S.mus?.url : d.musicCfg?.source === 'synth';
+    const stages = [
+      { id: 'design', ic: '✨', t: 'الفكرة والاتجاه الفني', ok: Object.keys(d.palette).length > 0 || !!d.motion?.preset, tab: 'create', go: 'ولّد تصميماً', d: 'اختر أو ولّد تصميماً (ألوان + خطوط + حركة).' },
+      { id: 'content', ic: '📝', t: 'المحتوى', ok: names && !stale, tab: 'content', go: 'عدّل المحتوى', d: names ? (stale ? 'ما زالت هناك نصوص تجريبية.' : 'الأسماء والنصوص مكتملة.') : 'اكتب الأسماء والتفاصيل.' },
+      { id: 'music', ic: '🎵', t: 'الموسيقى الشخصية', ok: hasMusic, tab: 'music', go: 'اختر الموسيقى', d: 'ارفع مقطعك الخاص أو ألّف لحناً من أسمائكم.' },
+      { id: 'guests', ic: '👥', t: 'الضيوف والروابط', ok: Object.keys(d.guests).length > 0, tab: 'guests', go: 'أضف الضيوف', d: 'روابط شخصية لكل ضيف (اختياري لكنه موصى به).' },
+      { id: 'review', ic: '🎯', t: 'مراجعة المخرج', ok: r.overall >= 85 && !errs, tab: 'director', go: 'راجع التقرير', d: `الدرجة ${r.overall}/100${errs ? ` · ${errs} خطأ يجب إصلاحه` : ''}.` },
+      { id: 'export', ic: '📤', t: 'التصدير', man: 'exported', tab: 'export', go: 'صدّر الحزمة', d: 'حزمة ZIP جاهزة للنشر + بطاقات صور.' },
+      { id: 'publish', ic: '🌐', t: 'النشر والإرسال', man: 'published', tab: 'rsvp', go: 'جهّز الردود', d: 'ارفع الموقع وأرسل الروابط للضيوف.' },
+      { id: 'follow', ic: '📊', t: 'متابعة الردود', man: 'followed', tab: 'rsvp', go: 'افتح الردود', d: 'تتبّع الحضور وحدّث القوائم.' },
+    ].map((x) => ({ ...x, ok: x.man ? !!done[x.man] : x.ok }));
+    const n = stages.filter((x) => x.ok).length, pct = Math.round((n / stages.length) * 100), nxt = stages.find((x) => !x.ok);
+    const link = `${pj.priv.base.replace(/\/$/, '')}/${d.slug}`, days = Math.ceil((Date.parse(d.date) - Date.now()) / 864e5), seats = Object.values(d.guests).reduce((a, g) => a + (g.seats || 0), 0);
+    const pipe = stages.map((x) => `<div class="pst ${x.ok ? 'ok' : x === nxt ? 'next' : ''}"><i>${x.ok ? '✓' : x.ic}</i><div><b>${x.t}</b><p>${x.d}</p></div>${x.man ? `<label class="chk-m"><input type="checkbox" data-done="${x.man}" ${done[x.man] ? 'checked' : ''}><span>تم</span></label>` : ''}${!x.ok || x.man ? `<button class="btn sm ${x === nxt ? 'solid' : ''}" data-act="goto" data-k="${x.tab}">${x.go}</button>` : ''}</div>`).join('');
+    return card('خط الإنتاج', `<div class="score"><div class="ringbox ${pct >= 80 ? 'ok' : pct >= 50 ? 'mid' : 'low'}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/><circle cx="18" cy="18" r="15.9" class="fg" stroke-dasharray="${pct} 100"/></svg><b>${pct}</b><small dir="ltr">%</small></div><div class="dims"><div class="kpi"><b>${days > 0 ? days : 0}</b><span>يوماً للمناسبة</span></div><div class="kpi"><b>${Object.keys(d.guests).length}</b><span>ضيف · ${seats} مقعد</span></div><div class="kpi"><b>${r.overall}</b><span>درجة التصميم</span></div></div></div>${nxt ? `<p class="hint">الخطوة التالية المقترحة: <b>${nxt.t}</b></p>` : '<p class="okb">كل المراحل مكتملة 🎉</p>'}<div class="pipe">${pipe}</div>`) +
+      card('وضع العرض للجمهور', `<p class="hint">اعرض الدعوة بملء الشاشة كما سيراها الضيف، بحجم جوال أو تابلت أو حاسوب — مناسب لعرضها على العميل أو العائلة.</p><div class="btns"><button class="btn solid" data-act="present">🖥 ابدأ العرض</button><button class="btn" data-act="present" data-k="tablet">تابلت</button><button class="btn" data-act="present" data-k="desk">حاسوب</button></div>`) +
+      card('حزمة الإطلاق', `<div class="launch"><img id="qrimg" alt="QR" width="132" height="132"><div><label class="f"><span>رابط الدعوة (عدّل النطاق من تبويب الضيوف)</span><input data-priv="base" value="${esc(pj.priv.base)}" dir="ltr"></label><code class="lk">${esc(link)}</code><div class="btns"><button class="btn sm" data-act="cp" data-t="${esc(link)}">نسخ الرابط</button><button class="btn sm" data-act="cp" data-t="${esc(`${eventTitle(d, 'ar', d.couple.brideAr, d.couple.groomAr)}\n${link}`)}">نسخ رسالة جاهزة</button></div></div></div>`, 'الرمز يفتح الدعوة العامة. للروابط الشخصية استخدم تبويب «الضيوف».') +
+      card('ملف الفكرة والملاحظات', `<textarea data-priv="brief" rows="4" placeholder="ملاحظات العميل، الألوان المفضلة، ما يجب تجنّبه…">${esc(pj.priv.brief || '')}</textarea>`);
+  },
+  create() {
+    const d = D(), g = S.gen; S.gal = gallery(d, g.seed);
+    const single = SINGLE_HOST.has(d.event), nm = single ? d.couple.brideAr || 'الاسم' : `${d.couple.brideAr || 'العروس'} و ${d.couple.groomAr || 'العريس'}`;
+    const mock = (c) => { const p = c.palette, f = c.fonts; return `<div class="mock" style="background:${p.paper};border-color:${p.gold}"><div class="mk-top" style="background:linear-gradient(180deg,${p.accent},${p.paper2})"></div><b style="font-family:'${f.namesAr}',serif;color:${p.heroInk}">${esc(nm)}</b><small style="font-family:'${f.bodyAr}',sans-serif;color:${p.inkSoft}">${esc(c.kicker.ar.slice(0, 34))}…</small><u style="background:${p.gold}"></u><div class="mk-dark" style="background:${p.dark}"><i style="background:${p.ic1}"></i><i style="background:${p.ic2}"></i><i style="background:${p.ic3}"></i></div></div>`; };
+    const locks = [['theme', 'الأجواء'], ['palette', 'الألوان'], ['fonts', 'الخطوط'], ['motion', 'الحركة'], ['copy', 'العبارة']].map(([k, n]) => `<button class="chip btn-chip ${g.lock[k] ? 'on' : ''}" data-act="lock" data-k="${k}"><span>${g.lock[k] ? '🔒' : '🔓'} ${n}</span></button>`).join('');
+    const cards = S.gal.map((c, i) => `<div class="cc">${mock(c)}<h4>${c.name}</h4><p>${c.story}</p><div class="meta"><span>🔤 ${PAIRINGS[c.pairing].name}</span><span>🎬 ${MOTION[c.motion].name}</span></div><div class="meta">${c.motifs.map((m) => `<span class="tag">${m}</span>`).join('')}</div><button class="btn sm solid" data-act="gen-apply" data-i="${i}">طبّق هذا التصميم</button></div>`).join('');
+    const ip = ideaPack(d, S.idea);
+    const ideas = `<h4 class="gh">عبارات افتتاحية</h4>${ip.openings.map((o, i) => `<div class="adv info"><i>💬</i><div><b>${esc(o[0])}</b><p dir="ltr">${esc(o[1])}</p></div><button class="btn sm" data-act="idea-open" data-i="${i}">استخدمها</button></div>`).join('')}<h4 class="gh">لحظات مفاجِئة للبرنامج</h4>${ip.surprises.map((o, i) => `<div class="adv info"><i>🎁</i><div><b>${esc(o[0])}</b><p>${o[2]} · ${esc(o[1])}</p></div><button class="btn sm" data-act="idea-add" data-i="${i}">أضِفها</button></div>`).join('')}<h4 class="gh">أسماء وهاشتاغات</h4><div class="chips">${[...ip.names, ...ip.tags].map((t) => `<button class="chip btn-chip" data-act="cp" data-t="${esc(t)}"><span>${esc(t)}</span></button>`).join('')}</div>`;
+    S.ip = ip;
+    return card('مولّد التصاميم', `<p class="hint">يؤلّف تصاميم متكاملة (أجواء + لوحة + خطوط + حركة + عبارة) من «شخصيات فنية» حقيقية، لا ألواناً عشوائية. اقفل ما يعجبك وولّد من جديد.</p><div class="chips">${locks}</div><button class="btn solid" data-act="gen-new">🎲 ولّد ٦ تصاميم جديدة</button><div class="ccs">${cards}</div>`) +
+      card('تحسين التصميم الحالي', `<p class="hint">حركات المصمم المحترف على لوحتك الحالية — جرّب وراجع المعاينة (يمكنك التراجع ↶).</p><div class="chips">${TWEAKS.map(([k, n, h]) => `<button class="chip btn-chip" data-act="tweak" data-k="${k}" title="${h}"><span>${n}</span></button>`).join('')}</div>`) +
+      card('عصف ذهني: أفكار جديدة', `${ideas}<button class="btn" data-act="idea-new">🔄 أفكار جديدة</button>`);
+  },
+  music() {
+    const d = D(), mc = d.musicCfg, sy = d.synth, M = S.mus, file = mc.source === 'file';
+    const src = `<div class="chips">${[['synth', '🎼 لحن مؤلَّف لدعوتي'], ['file', '📁 ملفي الخاص']].map(([k, n]) => `<button class="chip btn-chip ${(file ? 'file' : 'synth') === k ? 'on' : ''}" data-act="musrc" data-k="${k}"><span>${n}</span></button>`).join('')}</div>`;
+    const sl = (k, n, min, max, v, fmt, a = 'data-syn') => `<label class="sl"><span>${n} <b data-out="${k}">${fmt(v)}</b></span><input type="range" ${a}="${k}" min="${min}" max="${max}" step="${max <= 2 ? 0.05 : 1}" value="${v}"></label>`;
+    const composer = card('المؤلّف الشخصي', `<div class="chips">${Object.entries(MOODS).map(([k, m]) => `<button class="chip btn-chip ${(sy.mood || 'tender') === k ? 'on' : ''}" data-act="mumood" data-k="${k}" title="${m.hint}"><span>${m.name}</span></button>`).join('')}</div><p class="hint">${MOODS[sy.mood || 'tender'].hint}. اللحن المتكرر كل أربع موازير يُشتق من <b>حروف أسمائكم</b> — لذلك لكل دعوة لحنها الخاص.</p><label class="f"><span>السُّلَّم الموسيقي (المفتاح)</span><select data-syn="key">${KEYS.map((k, i) => `<option value="${i}" ${+(sy.key ?? 2) === i ? 'selected' : ''}>${k}</option>`).join('')}</select></label>${sl('tempo', 'السرعة', 0.6, 1.6, sy.tempo ?? 1, (v) => `×${(+v).toFixed(2)}`)}${sl('density', 'كثافة النغمات', 0, 1, sy.density ?? 0.55, (v) => `${Math.round(v * 100)}٪`)}<div class="btns"><button class="btn" data-act="mushuffle">🎲 لحن مختلف</button></div>`);
+    const upload = card('ملفك الموسيقي', `${M?.url ? `<div class="mfile"><b>${esc(M.name)}</b><small>${(M.size / 1048576).toFixed(1)}MB · ${M.dur ? M.dur.toFixed(0) + ' ثانية' : ''}</small><button class="btn sm ghost" data-act="mudel">حذف</button></div><canvas id="wave" width="640" height="110" aria-label="شكل الموجة — اضغط لتحديد نقطة البدء"></canvas><p class="hint">اضغط على الموجة لاختيار نقطة بدء المقطع.</p>${sl('start', 'نقطة البدء (ثانية)', 0, Math.max(1, Math.floor(M.dur || 60)), mc.start || 0, (v) => `${Math.round(v)}s`, 'data-mc')}` : ''}<label class="btn ${M?.url ? 'ghost' : 'solid'}">${M?.url ? 'استبدال الملف' : '📁 اختر ملفاً (MP3 / M4A / WAV)'}<input type="file" accept="audio/*" data-mfile hidden></label><p class="hint">الحد الأقصى ١٠ ميجابايت — يُفضَّل MP3 بجودة 128kbps لسرعة التحميل على الجوال. استخدم موسيقى تملك حقوقها أو مرخّصة؛ المسؤولية عليك.</p>`);
+    const common = card('التحكّم بالصوت', `${sl('volume', 'مستوى الصوت', 0.1, 1, mc.volume ?? 0.9, (v) => `${Math.round(v * 100)}٪`, 'data-mc')}${sl('fade', 'ظهور تدريجي (ثانية)', 0.1, 2, mc.fade ?? 1.5, (v) => `${(+v).toFixed(1)}s`, 'data-mc')}${file ? `<label class="sw-line"><input type="checkbox" data-mc="loop" ${mc.loop === false ? '' : 'checked'}><span>إعادة التشغيل تلقائياً</span></label>` : ''}<div class="btns" style="margin-top:.7rem"><button class="btn solid" data-act="mupreview">${S.aud?.playing ? '⏸ إيقاف' : '▶ استمع'}</button></div><p class="hint">الموسيقى لا تبدأ إلا بعد لمسة الضيف للظرف (قاعدة المتصفحات) ويستطيع كتمها من الزر العائم.</p>`);
+    return card('مصدر الموسيقى', src, 'تُحفظ مع المشروع وتُضاف تلقائياً إلى حزمة التصدير.') + (file ? upload : composer) + common;
+  },
   director() {
     const d = D(), r = review(d); S.rev = r.items;
     const col = (v) => (v >= 85 ? 'ok' : v >= 65 ? 'mid' : 'low');
@@ -205,7 +255,7 @@ function labState() {
   const d = D(), cols = Object.keys(d.palette).length ? ['paper', 'accent', 'gold', 'ink', 'ic1', 'ic2'].map((k) => d.palette[k] || THEME_DEFAULTS[d.theme][k]) : ['paper', 'accent', 'gold', 'ic1', 'ic2', 'ic4'].map((k) => THEME_DEFAULTS[d.theme][k]);
   return { ...lab, pack: promptPack({ theme: d.theme, palette: cols, concept: lab.concept, event: d.event, extra: lab.extra }) };
 }
-function renderPanel() { const p = $('#panel'), y = p.scrollTop; p.innerHTML = PANELS[S.tab](); p.scrollTop = y; }
+function renderPanel() { const p = $('#panel'), y = p.scrollTop; p.innerHTML = PANELS[S.tab](); p.scrollTop = y; if (S.tab === 'music') drawWave(); if (S.tab === 'hub') QRCode.toDataURL(`${cur().priv.base.replace(/\/$/, '')}/${D().slug}`, { margin: 1, width: 132 }).then((u) => { const i = $('#qrimg'); if (i) i.src = u; }).catch(() => {}); }
 
 /* ------------------------------------------------------------------ editing (delegated) */
 const TEMPLATES = { story: () => ({ title: { ar: '', en: '' }, text: { ar: '', en: '' } }), schedule: () => ({ time: '20:00', title: { ar: '', en: '' }, icon: 'toast' }), venues: () => ({ audience: 'all', name: { ar: '', en: '' }, address: { ar: '', en: '' }, mapsUrl: '', date: '' }) };
@@ -226,6 +276,13 @@ function onInput(t) {
   if (t.dataset.sec) { const on = new Set(d.sections); t.checked ? d.sections.push(t.dataset.sec) : (d.sections = d.sections.filter((k) => k !== t.dataset.sec)); return commit(true); }
   if (t.dataset.priv) { cur().priv[t.dataset.priv] = t.value; return saveDb(); }
   if (t.dataset.lab) { lab[t.dataset.lab] = t.value; return; }
+  if (t.dataset.done) { cur().priv.done ||= {}; cur().priv.done[t.dataset.done] = t.checked; saveDb(); return renderPanel(); }
+  if (t.dataset.syn || t.dataset.mc) {
+    const grp = t.dataset.syn ? d.synth : d.musicCfg, k = t.dataset.syn || t.dataset.mc;
+    grp[k] = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' || t.type === 'range' ? Number(t.value) : t.value;
+    const o = t.parentElement.querySelector('[data-out]'); if (o) o.textContent = k === 'tempo' ? `×${(+t.value).toFixed(2)}` : k === 'fade' ? `${(+t.value).toFixed(1)}s` : k === 'start' ? `${Math.round(t.value)}s` : `${Math.round(t.value * 100)}٪`;
+    commit(); drawWave(); return reAudio();
+  }
   if (t.dataset.mo) { d.motion ||= {}; const k = t.dataset.mo; if (k === 'idle') d.motion.idle = t.checked; else { d.motion[k] = Number(t.value); const o = t.parentElement.querySelector('[data-out]'); if (o) o.textContent = k === 'speed' ? `×${(+t.value).toFixed(2)}` : `${Math.round(t.value * 100)}٪`; } return commit(); }
   if (t.dataset.g) { const g = d.guests[t.dataset.g]; g[t.dataset.f] = t.dataset.f === 'seats' ? Math.max(1, parseInt(t.value, 10) || 1) : t.value; return commit(); }
   if (t.dataset.gp) { cur().priv.phones[t.dataset.gp] = t.value; return saveDb(); }
@@ -238,7 +295,8 @@ function onInput(t) {
 }
 $('#panel').addEventListener('input', (e) => { if (e.target.type !== 'file') onInput(e.target); });
 $('#panel').addEventListener('change', async (e) => {
-  const t = e.target; if (t.dataset.dl) { S.pl[t.dataset.dl] = t.value; return renderPanel(); }
+  const t = e.target; if (t.dataset.mfile != null && t.files[0]) return uploadMusic(t.files[0]);
+  if (t.dataset.dl) { S.pl[t.dataset.dl] = t.value; return renderPanel(); }
   if (t.dataset.slot && t.files[0]) {
     const slot = SLOTS.find((s) => s.id === t.dataset.slot);
     try { D().assets[slot.id] = await shrink(t.files[0], slot.w); commit(true); toast('تم رفع الصورة ✓'); } catch { toast('تعذّر قراءة الصورة', 'err'); }
@@ -257,6 +315,19 @@ $('#panel').addEventListener('click', async (e) => {
   else if (a === 'pal') { d.palette = clone(PALETTES[i].v); commit(true); }
   else if (a === 'palreset') { delete d.palette[k]; commit(true); } else if (a === 'slotreset') { delete d.assets[k]; commit(true); }
   else if (a === 'secup' || a === 'secdown') { const j = d.sections.indexOf(k); swap(d.sections, j, a === 'secup' ? j - 1 : j + 1); commit(true); }
+  else if (a === 'gen-new') { S.gen.seed = Math.floor(Math.random() * 1e6); renderPanel(); }
+  else if (a === 'lock') { S.gen.lock[k] = !S.gen.lock[k]; renderPanel(); }
+  else if (a === 'gen-apply') { applyConcept(d, S.gal[i], S.gen.lock); commit(true); push({ reset: true, envelope: true }); toast('طُبّق التصميم ✓ — يمكنك التراجع ↶'); }
+  else if (a === 'tweak') { tweak(d, k); commit(true); toast('تم التحسين ✓'); }
+  else if (a === 'idea-new') { S.idea = Math.floor(Math.random() * 1e6); renderPanel(); }
+  else if (a === 'idea-open') { const o = S.ip.openings[i]; d.kicker = { ar: o[0], en: o[1] }; commit(true); toast('وُضعت العبارة ✓'); }
+  else if (a === 'idea-add') { const o = S.ip.surprises[i]; d.schedule.push({ time: o[2], title: { ar: o[0], en: o[1] }, icon: o[3] }); d.schedule.sort((x, y) => x.time.localeCompare(y.time)); commit(true); toast('أُضيفت للبرنامج ✓'); }
+  else if (a === 'present') present(k || 'phone');
+  else if (a === 'musrc') { if (k === 'file') { d.musicCfg.source = 'file'; if (!S.mus?.url) d.musicCfg.source = 'file'; } else d.musicCfg.source = 'synth'; commit(true); previewAudio(); }
+  else if (a === 'mumood') { d.synth.mood = k; commit(true); previewAudio(); }
+  else if (a === 'mushuffle') { d.synth.seed = Math.floor(Math.random() * 1e6); commit(); if (!S.aud?.playing) toggleAudio(); else previewAudio(); }
+  else if (a === 'mupreview') toggleAudio();
+  else if (a === 'mudel') { await delMusic(cur().id); S.mus = { id: cur().id }; d.musicCfg.source = 'synth'; d.music = ''; commit(true); toast('حُذف الملف'); }
   else if (a === 'fix') { S.rev[i]?.fix.apply(d); commit(true); toast('طُبّق الإصلاح ✓'); }
   else if (a === 'dir') { applyDirection(d, rankDirections(d).find((x) => x.id === k)); commit(true); toast('طُبّق الاتجاه الفني ✓'); }
   else if (a === 'tone') { S.tone = k; renderPanel(); }
@@ -292,6 +363,57 @@ function showText(title, text) { modal(title, `<textarea class="code" rows="14" 
 $('#panel').addEventListener('input', debounce((e) => { if (e.target.dataset.lab) renderPanelKeepFocus(e.target); }, 500));
 function renderPanelKeepFocus(el) { const key = el.dataset.lab, pos = el.selectionStart; renderPanel(); const n = $(`[data-lab=${key}]`); n?.focus(); n?.setSelectionRange?.(pos, pos); }
 
+
+/* ------------------------------------------------------------------ personal music */
+const ac = () => (S.ac ||= new (window.AudioContext || window.webkitAudioContext)());
+async function loadMus(id) {
+  S.mus = { id, loading: true }; const m = await getMusic(id);
+  if (!m) { S.mus = { id }; return; }
+  const url = URL.createObjectURL(m.blob); let dur = 0, peaks = [];
+  try { const buf = await ac().decodeAudioData(await m.blob.arrayBuffer()), ch = buf.getChannelData(0), n = 160, step = Math.floor(ch.length / n); dur = buf.duration; for (let i = 0; i < n; i++) { let mx = 0; for (let j = 0; j < step; j += 64) mx = Math.max(mx, Math.abs(ch[i * step + j] || 0)); peaks.push(mx); } } catch { /* undecodable */ }
+  S.mus = { id, url, name: m.name, size: m.blob.size, dur, peaks };
+  if (S.tab === 'music') renderPanel(); push();
+}
+async function uploadMusic(file) {
+  if (file.size > 10 * 1048576) return toast('الملف أكبر من ١٠ ميجابايت — اضغطه أولاً', 'err');
+  const id = cur().id, ok = await putMusic(id, file, file.name); if (!ok) toast('تعذّر الحفظ الدائم (التخزين محجوب) — الملف سيبقى حتى إغلاق الصفحة', 'err');
+  const d = D(); d.musicCfg = { ...d.musicCfg, source: 'file', start: 0 }; d.music = `audio/${d.slug}.${(file.name.split('.').pop() || 'mp3').toLowerCase()}`;
+  await loadMus(id); commit(true); toast('تم رفع الموسيقى ✓');
+}
+function drawWave() {
+  const cv = $('#wave'); if (!cv || !S.mus?.peaks?.length) return; const x = cv.getContext('2d'), W = cv.width, H = cv.height, pk = S.mus.peaks, st = D().musicCfg.start || 0, dur = S.mus.dur || 1;
+  x.clearRect(0, 0, W, H); const bw = W / pk.length;
+  pk.forEach((v, i) => { const h = Math.max(2, v * H * 0.95), on = (i / pk.length) * dur >= st; x.fillStyle = on ? '#d9b86a' : '#4a4e66'; x.fillRect(i * bw + 1, (H - h) / 2, Math.max(1, bw - 2), h); });
+  x.fillStyle = '#fff'; x.fillRect((st / dur) * W - 1, 0, 2, H);
+}
+const previewData = () => { const d = clone(D()); if (d.musicCfg.source === 'file' && S.mus?.url) d.music = S.mus.url; return d; };
+function previewAudio() { if (!S.aud) return; const [src, cfg] = audioFor(previewData(), BASE); return S.aud.configure(src, cfg); }
+const reAudio = debounce(() => { if (S.aud?.playing) previewAudio(); }, 250);
+async function toggleAudio() {
+  const [src, cfg] = audioFor(previewData(), BASE);
+  if (!S.aud) S.aud = createAudio(src, cfg); else await S.aud.configure(src, cfg);
+  await S.aud.toggle(); if (S.tab === 'music') renderPanel();
+}
+document.addEventListener('click', (e) => { const c = e.target.closest?.('#wave'); if (!c || !S.mus?.dur) return; const r = c.getBoundingClientRect(), d = D(); d.musicCfg.start = Math.max(0, Math.round(((e.clientX - r.left) / r.width) * S.mus.dur)); commit(true); });
+
+/* ------------------------------------------------------------------ presentation mode */
+function present(kind = 'phone') {
+  document.getElementById('present')?.remove();
+  const el = document.createElement('div'); el.id = 'present'; let dev = kind;
+  const [w0, h0] = DEVICES[dev];
+  el.innerHTML = `<div class="pbar"><b>وضع العرض</b><div class="seg">${['phone', 'tablet', 'desk'].map((k) => `<button data-d="${k}" class="${dev === k ? 'on' : ''}">${DEVICES[k][2]}</button>`).join('')}</div><button class="btn sm" data-r>↻ من البداية</button><button class="btn sm ghost" data-x>✕ إغلاق (Esc)</button></div><div class="pstage"><div class="pdev"><iframe title="عرض" allow="autoplay"></iframe></div></div>`;
+  document.body.append(el);
+  const f = $('iframe', el), dv = $('.pdev', el), stage = $('.pstage', el);
+  const fitP = () => { const [w, h] = DEVICES[dev], s = Math.min(1, (stage.clientWidth - 30) / (w + 20), (stage.clientHeight - 30) / (h + 20)) || 1; dv.style.cssText = `width:${w}px;height:${h}px;transform:scale(${s});margin:${((h + 20) * (s - 1)) / 2}px ${((w + 20) * (s - 1)) / 2}px`; };
+  const send = () => { const d = clone(D()); if (d.musicCfg.source === 'file' && S.mus?.url) d.music = S.mus.url; f.contentWindow.postMessage({ type: 'invite:set', data: d, token: S.ptoken && d.guests[S.ptoken] ? S.ptoken : null, lang: d.lang.includes(S.plang) ? S.plang : d.defaultLang, opts: { reset: true, envelope: true } }, '*'); };
+  const onMsg = (e) => { if (e.source === f.contentWindow && e.data?.type === 'invite:ready') send(); };
+  const close = () => { removeEventListener('message', onMsg); removeEventListener('keydown', onKey); removeEventListener('resize', fitP); el.remove(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  addEventListener('message', onMsg); addEventListener('keydown', onKey); addEventListener('resize', fitP);
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x != null) close(); if (b.dataset.r != null) send(); if (b.dataset.d) { dev = b.dataset.d; $$('[data-d]', el).forEach((x) => x.classList.toggle('on', x === b)); fitP(); } });
+  f.src = BASE + engineUrl(); fitP();
+}
+
 /* ------------------------------------------------------------------ preview */
 const ifr = $('#preview');
 function loadPreview() { S.ready = false; ifr.src = BASE + engineUrl(); }
@@ -301,6 +423,7 @@ addEventListener('message', (e) => {
 });
 const push = debounce((opts = {}) => {
   if (!S.ready || !cur()) return; const d = clone(D());
+  if (S.mus?.id !== cur().id) loadMus(cur().id); else if (d.musicCfg.source === 'file' && S.mus.url) d.music = S.mus.url;
   const lang = d.lang.includes(S.plang) ? S.plang : d.defaultLang;
   ifr.contentWindow.postMessage({ type: 'invite:set', data: d, token: S.ptoken && d.guests[S.ptoken] ? S.ptoken : null, lang, opts }, '*');
 }, 120);

@@ -70,7 +70,7 @@ export function starter(type = 'wedding', theme = 'mediterranean') {
     story: [bi('البداية', 'The Beginning'), bi('الرحلة', 'The Journey')].map((t) => ({ title: t, text: bi('اكتب هنا قصتك بأسلوبك…', 'Write your story here…') })),
     schedule: SCHEDULE[type].map(([time, title, icon]) => ({ time, title, icon })),
     venues: [{ audience: 'all', name: bi('اسم القاعة', 'Venue name'), address: bi('المنطقة، المدينة', 'Area, City'), mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kuwait', date: '' }],
-    dressCode: bi('رسمي', 'Formal'), music: '/audio/track.mp3', sections: ['count', 'story', 'day', 'celebration', 'rsvp'],
+    dressCode: bi('رسمي', 'Formal'), music: '', musicCfg: { source: 'synth', volume: 0.9, fade: 1.5, loop: true, start: 0 }, synth: { mood: 'tender', key: 2, tempo: 1, density: 0.55, seed: 1 }, sections: ['count', 'story', 'day', 'celebration', 'rsvp'],
     og: { title: '', description: '', image: '' }, rsvp: { endpoint: 'GOOGLE_APPS_SCRIPT_URL', deadline: '', maxPlusOnes: 1 },
     guests: {}, palette: {}, fonts: {}, assets: {},
   };
@@ -84,7 +84,7 @@ export function normalize(d) {
   (d.schedule ||= []).forEach((c) => { c.title = o(c.title); });
   (d.venues ||= []).forEach((v) => { v.name = o(v.name); v.address = o(v.address); v.date ||= ''; });
   d.og ||= { title: '', description: '', image: '' }; d.rsvp ||= { endpoint: '', deadline: '', maxPlusOnes: 1 };
-  d.palette ||= {}; d.fonts ||= {}; d.assets ||= {}; d.motion ||= {}; d.guests ||= {}; d.event ||= 'wedding'; d.lang ||= ['ar', 'en'];
+  d.palette ||= {}; d.fonts ||= {}; d.assets ||= {}; d.motion ||= {}; d.musicCfg ||= {}; d.synth ||= {}; d.guests ||= {}; d.event ||= 'wedding'; d.lang ||= ['ar', 'en'];
   d.sections ||= SECTIONS.map((s) => s[0]); d.couple ||= {}; ['bride', 'groom', 'brideAr', 'groomAr'].forEach((k) => (d.couple[k] ||= ''));
   return d;
 }

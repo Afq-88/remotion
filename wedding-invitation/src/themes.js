@@ -18,4 +18,5 @@ export const THEMES = {
     defaultIcon: 'dallah',
   },
 };
-export const asset = (theme, name) => `/themes/${theme}/${name}.${THEMES[theme].ext}`;
+export const BASE = import.meta.env.BASE_URL;
+export const asset = (theme, name) => `${BASE}themes/${theme}/${name}.${THEMES[theme].ext}`;

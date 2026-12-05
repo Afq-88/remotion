@@ -2,7 +2,7 @@ import './style.css';
 import { mountEnvelope } from './envelope.js';
 import { createAudio } from './lib/audio.js';
 import { UI } from './i18n.js';
-import { THEMES } from './themes.js';
+import { THEMES, BASE } from './themes.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Noto+Naskh+Arabic:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,500&family=EB+Garamond:wght@400;500&display=swap';
 const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONTS, media: 'print' });
@@ -11,8 +11,10 @@ document.head.append(link); // non-blocking: text paints with fallbacks, then sw
 
 const params = new URLSearchParams(location.search);
 const seg = location.pathname.split('/').filter(Boolean)[0];
-const slug = params.get('invite') || (seg && !seg.includes('.') ? seg : 'sara-ahmad');
-const token = params.get('g');
+// Static hosts that can't rewrite paths (e.g. artifact previews) select the invitation via #slug
+const hashSlug = /^#[a-z0-9-]+$/.test(location.hash) ? location.hash.slice(1) : '';
+const slug = params.get('invite') || (BASE === '/' && seg && !seg.includes('.') ? seg : hashSlug || 'sara-ahmad');
+let token = params.get('g');
 
 const tzOf = (iso) => {
   const m = /([+-])(\d\d):(\d\d)$/.exec(iso);
@@ -21,10 +23,11 @@ const tzOf = (iso) => {
 };
 
 async function boot() {
-  const res = await fetch(`/data/${slug}.json`);
+  const res = await fetch(`${BASE}data/${slug}.json`);
   if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) throw new Error('not found');
   const data = await res.json();
   data.tz = tzOf(data.date);
+  if (!token && BASE !== '/') token = Object.keys(data.guests || {})[0] || null; // demo greeting in preview builds
   const guest = token && data.guests?.[token] ? { ...data.guests[token] } : null;
   let lang = (data.lang || ['ar']).includes(params.get('lang')) ? params.get('lang') : localStorage.getItem('lang:' + slug) || data.defaultLang || 'ar';
   const html = document.documentElement;
@@ -35,7 +38,7 @@ async function boot() {
   html.classList.add('locked');
   document.title = data.og?.title || document.title;
 
-  const audio = createAudio(data.music || '/audio/track.mp3');
+  const audio = createAudio(BASE + (data.music || 'audio/track.mp3').replace(/^\//, ''));
   const envRoot = document.getElementById('envelope-root'), appRoot = document.getElementById('app');
   const next = () => (data.lang.length > 1 ? (lang === 'ar' ? 'en' : 'ar') : lang);
   let envelope, app;

@@ -6,6 +6,7 @@ import { asset, THEMES } from './themes.js';
 import { icon, ORNAMENT, DIVIDER } from './lib/icons.js';
 import { calendarEvent, googleUrl, downloadIcs } from './lib/calendar.js';
 import { celebrate } from './lib/petals.js';
+import { motionOf, sec } from './motion.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,6 +16,7 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
   let lang = initialLang, ctx, lenis, tick, lenisFn;
   let th = THEMES[d.theme] || THEMES.mediterranean;
   const T = () => ui(lang, d);
+  let M = motionOf(d); const S_ = (x) => sec(M, x);
   const names2 = () => [nm('bride'), nm('groom')].filter(Boolean);
   const img = (n, cls = '', extra = '') => `<img class="${cls}" src="${asset(d.theme, n)}" alt="" decoding="async" ${extra}/>`;
   const nm = (k) => (k === 'groom' && SINGLE.has(d.event) ? '' : lang === 'ar' ? d.couple[k + 'Ar'] : d.couple[k]);
@@ -193,8 +195,8 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
       if (cur.textContent === txt) return;
       const nx = document.createElement('span'); nx.textContent = txt; box.append(nx);
       if (reduce()) { cur.remove(); return; }
-      gsap.fromTo(nx, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: 'power3.out' });
-      gsap.to(cur, { yPercent: -100, opacity: 0, duration: 0.6, ease: 'power3.out', onComplete: () => cur.remove() });
+      gsap.fromTo(nx, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: S_(0.6), ease: M.soft });
+      gsap.to(cur, { yPercent: -100, opacity: 0, duration: S_(0.45), ease: M.exit, onComplete: () => cur.remove() });
     };
     const loop = () => {
       const diff = target - Date.now();
@@ -206,29 +208,30 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
   }
 
   function animate() {
+    M = motionOf(d);
     ctx = gsap.context(() => {
-      const R = reduce();
+      const R = reduce(), P = M.parallax, D = M.dist;
       gsap.set('.hero .kicker,.hero .n,.hero .amp,.hero-date,.hero-city,.scroll-cue', { opacity: 0 });
       if (!R) {
-        // 3-layer parallax
+        // 3-layer parallax: depth is proportional — far layers move least
         const st = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
-        gsap.to('.l-sky', { yPercent: 14, ease: 'none', scrollTrigger: st });
-        gsap.to('.l-scene', { yPercent: 5, ease: 'none', scrollTrigger: st });
-        gsap.to('.l-fore', { yPercent: -12, scale: 1.08, ease: 'none', scrollTrigger: st });
-        gsap.to('.hero-text', { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: st });
+        gsap.to('.l-sky', { yPercent: 14 * P, ease: 'none', scrollTrigger: st });
+        gsap.to('.l-scene', { yPercent: 5 * P, ease: 'none', scrollTrigger: st });
+        gsap.to('.l-fore', { yPercent: -12 * P, scale: 1 + 0.08 * P, ease: 'none', scrollTrigger: st });
+        gsap.to('.hero-text', { yPercent: -18 * P, opacity: 0.2, ease: 'none', scrollTrigger: st });
         // frame "breathes"
-        gsap.to('.frame', { scale: 1.018, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-        // section headings & ornaments
+        if (M.breathe) gsap.to('.frame', { scale: 1.018, duration: 3.2 / M.speed, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+        // section headings & ornaments: one calm entrance, travel = personality distance
         gsap.utils.toArray('.sec-title,.orn,.lead,.chap,.venue,.dress,.form,.result,.foot-in,.divider').forEach((el) =>
-          gsap.from(el, { y: 36, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' } }));
-        gsap.from('.cell', { y: 30, opacity: 0, stagger: 0.12, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: '.cells', start: 'top 85%' } });
+          gsap.from(el, { y: D * 1.1, opacity: 0, duration: S_(1), ease: M.soft, scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' } }));
+        gsap.from('.cell', { y: D * 0.85, opacity: 0, stagger: M.stagger, duration: S_(0.9), ease: M.enter, scrollTrigger: { trigger: '.cells', start: 'top 85%' } });
         // timeline draws itself
         gsap.fromTo('.tl-line path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.tl', start: 'top 65%', end: 'bottom 70%', scrub: 0.6 } });
         gsap.utils.toArray('.tl-item').forEach((it, i) => {
           const dir = i % 2 ? 1 : -1, tr = { trigger: it, start: 'top 82%', toggleActions: 'play none none reverse' };
-          gsap.from(it.querySelector('.tl-ico'), { scale: 0.2, rotate: 18 * dir, opacity: 0, duration: 0.9, ease: 'back.out(1.9)', scrollTrigger: tr });
-          gsap.from(it.querySelector('.tl-txt'), { x: 30 * dir, opacity: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: tr });
-          gsap.from(it.querySelector('.tl-dot'), { scale: 0, duration: 0.5, ease: 'back.out(3)', scrollTrigger: tr });
+          gsap.from(it.querySelector('.tl-ico'), { scale: M.id === 'still' ? 0.9 : 0.2, rotate: M.id === 'still' ? 0 : 18 * dir, opacity: 0, duration: S_(0.9), ease: M.spring, scrollTrigger: tr });
+          gsap.from(it.querySelector('.tl-txt'), { x: D * 0.85 * dir, opacity: 0, duration: S_(0.9), ease: M.soft, scrollTrigger: tr });
+          gsap.from(it.querySelector('.tl-dot'), { scale: 0, duration: S_(0.5), ease: M.spring, scrollTrigger: tr });
         });
         // gold ornamental frame draws on scroll
         gsap.fromTo('.gold-frame rect', { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: '.celeb', start: 'top 60%', end: 'center 50%', scrub: 0.8 } });
@@ -239,19 +242,23 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
   }
 
   function playHero() {
-    const R = reduce(), tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-    const names = root.querySelectorAll('.hero .n'), en = lang === 'en';
-    tl.to('.hero .kicker', { opacity: 1, y: 0, duration: 1 }, 0.1);
+    const R = reduce(), tl = gsap.timeline({ defaults: { ease: M.soft } });
+    const names = root.querySelectorAll('.hero .n'), en = lang === 'en', ds = 0.9 / M.speed;
+    tl.to('.hero .kicker', { opacity: 1, y: 0, duration: S_(1) }, 0.1);
     if (R) { tl.to('.hero .n,.hero .amp,.hero-date,.hero-city,.scroll-cue', { opacity: 1, duration: 0.8 }, 0.2); return tl; }
     names.forEach((n, i) => {
       gsap.set(n, { opacity: 1 });
-      if (en) tl.fromTo(n.querySelectorAll('.ch'), { opacity: 0, filter: 'blur(12px)', y: 14 }, { opacity: 1, filter: 'blur(0px)', y: 0, stagger: 0.07, duration: 1.1, ease: 'expo.out' }, 0.3 + i * 0.9);
-      // Arabic letters must stay joined, so reveal each name as one shaped unit (wipe + blur-to-sharp)
-      else tl.fromTo(n, { clipPath: 'inset(0 0 0 100%)', filter: 'blur(14px)', y: 10 }, { clipPath: 'inset(0 0 0 0%)', filter: 'blur(0px)', y: 0, duration: 1.5, ease: 'expo.out', clearProps: 'clipPath' }, 0.3 + i * 0.9);
+      const at = 0.3 + i * ds, dur = S_(1.5), b = M.blur, y0 = Math.min(M.dist * 0.4, 16);
+      // Arabic letters must stay joined, so Arabic reveals each name as ONE shaped unit; English may go letter by letter
+      if (M.reveal === 'fade') tl.fromTo(n, { opacity: 0 }, { opacity: 1, duration: dur }, at);
+      else if (M.reveal === 'rise') tl.fromTo(en ? n.querySelectorAll('.ch') : n, { opacity: 0, y: y0 * 1.6 }, { opacity: 1, y: 0, stagger: en ? M.stagger * 0.5 : 0, duration: S_(1.1), ease: M.enter }, at);
+      else if (en) tl.fromTo(n.querySelectorAll('.ch'), { opacity: 0, filter: `blur(${b}px)`, y: y0 }, { opacity: 1, filter: 'blur(0px)', y: 0, stagger: M.stagger * 0.5, duration: S_(1.1), ease: M.enter }, at);
+      else tl.fromTo(n, { clipPath: 'inset(0 0 0 100%)', filter: `blur(${b}px)`, y: y0 * 0.7 }, { clipPath: 'inset(0 0 0 0%)', filter: 'blur(0px)', y: 0, duration: dur, ease: M.enter, clearProps: 'clipPath' }, at);
     });
-    tl.fromTo('.hero .amp', { opacity: 0, scale: 0.4, rotate: -40 }, { opacity: 1, scale: 1, rotate: 0, duration: 1.2, ease: 'back.out(2)' }, 0.9)
-      .fromTo('.hero-date,.hero-city', { opacity: 0, y: 18 }, { opacity: 1, y: 0, stagger: 0.2, duration: 1 }, 2.1)
-      .to('.scroll-cue', { opacity: 1, duration: 1 }, 2.8);
+    const still = M.reveal === 'fade';
+    tl.fromTo('.hero .amp', { opacity: 0, scale: still ? 1 : 0.4, rotate: still ? 0 : -40 }, { opacity: 1, scale: 1, rotate: 0, duration: S_(1.2), ease: M.spring }, S_(0.9))
+      .fromTo('.hero-date,.hero-city', { opacity: 0, y: Math.min(M.dist * 0.5, 18) }, { opacity: 1, y: 0, stagger: M.stagger * 1.6, duration: S_(1) }, S_(2.1))
+      .to('.scroll-cue', { opacity: 1, duration: S_(1) }, S_(2.8));
     return tl;
   }
 
@@ -289,6 +296,10 @@ export function createApp({ data: d, lang: initialLang, guest, token, audio, roo
     update(nd, { guest: ng, token: nt, lang: nl } = {}) {
       d = nd; th = THEMES[d.theme] || THEMES.mediterranean; guest = ng ?? null; token = nt ?? token; if (nl) lang = nl;
       const y = lenis ? lenis.scroll : scrollY; mount(); playHero().progress(1); lenis ? lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y);
+    },
+    replayHero() {
+      gsap.set('.hero .kicker,.hero .n,.hero .amp,.hero-date,.hero-city,.scroll-cue', { opacity: 0 });
+      lenis ? lenis.scrollTo(0, { immediate: true }) : scrollTo(0, 0); playHero();
     },
     scrollTo(sel) { const el = root.querySelector(sel); if (!el) return; lenis ? lenis.scrollTo(el, { duration: 1.1 }) : el.scrollIntoView({ behavior: 'smooth' }); },
     destroy() { clearInterval(tick); ctx?.revert(); ScrollTrigger.getAll().forEach((s) => s.kill()); lenisFn && gsap.ticker.remove(lenisFn); lenis?.destroy(); root.innerHTML = ''; },

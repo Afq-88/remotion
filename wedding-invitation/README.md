@@ -107,3 +107,14 @@ After a "yes", the guest gets an **entry pass** with a QR (`INV|<slug>|<token>|<
 * المشاريع تُحفظ تلقائياً في المتصفح (تراجع/إعادة `Ctrl+Z`). صدّر JSON للنسخ الاحتياطي.
 * تصدير ZIP يحتاج النسخة المبنية (`npm run build && npm run preview`) لأنها تولّد `engine-manifest.json`.
 * حقول اختيارية جديدة في `invite.json`: `event`, `kicker`, `palette`, `fonts`, `assets`, `sections`.
+
+
+## Art Director & Motion language (Studio)
+
+- **المخرج الفني (`src/studio/director.js`)** — reviews the invitation like a senior designer: colour (contrast, hue spread, saturation, 60-30-10), typography (display fonts never used for paragraphs, pairings), content (placeholder text, story length, opening line, WhatsApp preview), motion budget and readiness. Scores 5 dimensions and offers one-click fixes (all undoable). Also ranks complete *directions* (theme + palette + font pairing + motion personality) for the event type, and a palette lab that builds a full 16-token palette from one colour (analogous / complementary / split / triad / mono, light or dark) with auto-corrected contrast.
+- **الحركة (`src/motion.js`)** — five motion personalities (`grand`, `silk`, `crisp`, `festive`, `still`) defined as tokens: speed, travel distance, stagger, enter/exit/spring easing, parallax depth, name-reveal style, idle loops. The engine (`app.js`, `envelope.js`) reads these tokens everywhere, so each invitation has one coherent motion language. Optional per-invitation overrides in `invite.json`:
+  ```json
+  "motion": { "preset": "silk", "speed": 1.1, "dist": 1, "parallax": 0.8, "idle": true }
+  ```
+  Principles: ease-out entrances / ease-in exits, small travel, 40–140 ms stagger, focal content arrives in ≤ ~4 s, Arabic names reveal as one joined unit, `prefers-reduced-motion` → fades only.
+- Fixed: custom palettes/fonts are now applied on `<body>` as well as `<html>` (theme blocks match `[data-theme]` on both and used to shadow overrides).

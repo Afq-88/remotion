@@ -3,7 +3,10 @@ import { BASE } from '../themes.js';
 import { ICONS } from '../lib/icons.js';
 import { EVENTS } from '../i18n.js';
 import { ART_THEMES, EVENT_LIST, SINGLE_HOST, SLOTS, PALETTES, PAL_GROUPS, FONTS, ICON_NAMES, SECTIONS, OFFSETS, THEME_DEFAULTS, starter, normalize, uid } from './presets.js';
+import gsap from 'gsap';
 import { runChecks } from './checks.js';
+import { review, rankDirections, applyDirection, directionPreview, buildPalette, SCHEMES, PAIRINGS, KICKERS } from './director.js';
+import { MOTION, MOTION_IDS, motionOf, sec, heroBudget } from '../motion.js';
 import { promptPack, CONCEPTS } from './promptlab.js';
 import { exportSite, publishable, renderCard, download, slugOk } from './exporter.js';
 
@@ -28,7 +31,7 @@ function modal(title, html, wire) {
 /* ------------------------------------------------------------------ state */
 const DB_KEY = 'invitation-studio.v1';
 let db = { current: null, projects: [] };
-const S = { tab: 'basics', plang: 'ar', ptoken: '', device: 'phone', ready: false, hist: [], hi: -1, lastSnap: '', jsonOpen: false };
+const S = { tone: '', pl: { color: '#b49bd3', scheme: 'analogous', mood: 'light' }, rev: [], tab: 'basics', plang: 'ar', ptoken: '', device: 'phone', ready: false, hist: [], hi: -1, lastSnap: '', jsonOpen: false };
 const cur = () => db.projects.find((p) => p.id === db.current);
 const D = () => cur().data;
 const DEVICES = { phone: [390, 844, 'جوال'], small: [360, 740, 'جوال صغير'], tablet: [768, 1024, 'تابلت'], desk: [1100, 700, 'حاسوب'] };
@@ -85,12 +88,12 @@ function restore() { cur().data = normalize(JSON.parse(S.hist[S.hi])); S.lastSna
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { if (e.target.matches('input,textarea') && !e.shiftKey) return; e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 
 /* ------------------------------------------------------------------ rail & panels */
-const TABS = [['basics', '🏠', 'الأساسيات'], ['look', '🎨', 'المظهر'], ['content', '📝', 'المحتوى'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
+const TABS = [['basics', '🏠', 'الأساسيات'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
 function renderRail() {
   const issues = runChecks(D()).filter((c) => c.level !== 'info').length;
-  $('#rail').innerHTML = TABS.map(([id, ic, name]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}" aria-label="${name}"><i>${ic}</i><span>${name}</span>${id === 'checks' && issues ? `<em>${issues}</em>` : ''}</button>`).join('');
+  $('#rail').innerHTML = TABS.map(([id, ic, name]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}" aria-label="${name}"><i>${ic}</i><span>${name}</span>${id === 'checks' && issues ? `<em>${issues}</em>` : ''}${id === 'director' ? `<em class="sc">${review(D()).overall}</em>` : ''}</button>`).join('');
 }
-$('#rail').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; renderRail(); renderPanel(); mobile('panel'); });
+$('#rail').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; renderRail(); $('#panel').scrollTop = 0; renderPanel(); mobile('panel'); });
 
 const f = (path, label, o = {}) => `<label class="f ${o.cls || ''}"><span>${label}</span><input data-path="${path}" type="${o.type || 'text'}" value="${esc(get(D(), path))}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${o.dir ? `dir="${o.dir}"` : ''} ${o.num ? 'data-num="1"' : ''} ${o.min != null ? `min="${o.min}"` : ''}></label>`;
 const bi = (path, label, area) => `<div class="f bi"><span>${label}</span><div>${['ar', 'en'].map((l) => (area ? `<textarea data-path="${path}.${l}" rows="3" dir="${l === 'ar' ? 'rtl' : 'ltr'}" placeholder="${l === 'ar' ? 'العربية' : 'English'}">${esc(get(D(), path + '.' + l))}</textarea>` : `<input data-path="${path}.${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}" placeholder="${l === 'ar' ? 'العربية' : 'English'}" value="${esc(get(D(), path + '.' + l))}">`)).join('')}</div></div>`;
@@ -107,6 +110,38 @@ const PANELS = {
       card('الموعد والمكان', `<div class="grid2"><label class="f"><span>التاريخ والوقت</span><input type="datetime-local" data-date="main" value="${localDate(d.date)}"></label><label class="f"><span>فرق التوقيت (UTC)</span><select data-date="offset">${OFFSETS.map((o) => `<option ${offsetOf(d.date) === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label></div>${bi('city', 'المدينة')}`) +
       card('عبارة الدعوة (اختياري)', `${bi('kicker', 'اتركها فارغة لاستخدام العبارة الجاهزة', true)}`) +
       card('الرابط واللغات', `${f('slug', 'اسم الرابط (slug)', { dir: 'ltr', ph: 'sara-ahmad' })}<div class="chips"><label class="chip"><input type="checkbox" data-lang="ar" ${d.lang.includes('ar') ? 'checked' : ''}><span>عربي</span></label><label class="chip"><input type="checkbox" data-lang="en" ${d.lang.includes('en') ? 'checked' : ''}><span>English</span></label></div>${sel('defaultLang', 'اللغة الافتراضية', [['ar', 'العربية'], ['en', 'English']])}`);
+  },
+
+  director() {
+    const d = D(), r = review(d); S.rev = r.items;
+    const col = (v) => (v >= 85 ? 'ok' : v >= 65 ? 'mid' : 'low');
+    const ring = `<div class="ringbox ${col(r.overall)}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/><circle cx="18" cy="18" r="15.9" class="fg" stroke-dasharray="${r.overall} 100"/></svg><b>${r.overall}</b><small dir="ltr">/100</small></div>`;
+    const bars = Object.entries(r.dims).map(([k, n]) => `<div class="dim"><span>${n}</span><div class="bar ${col(r.scores[k])}"><i style="width:${r.scores[k]}%"></i></div><b>${r.scores[k]}</b></div>`).join('');
+    const tones = [['', 'الكل'], ['formal', 'رسمي ورصين'], ['warm', 'دافئ وعاطفي'], ['fun', 'مرِح واحتفالي']];
+    const dirs = rankDirections(d, S.tone).slice(0, 4).map((x, i) => {
+      const pr = PAIRINGS[x.pairing], cur = d.theme === x.theme && d.motion?.preset === x.motion && d.fonts?.namesEn === pr.fonts.namesEn;
+      return `<div class="dir ${i === 0 ? 'best1' : ''}">${i === 0 ? '<em class="best">الأنسب لمناسبتك</em>' : ''}<div class="dsw">${directionPreview(x).map((c) => `<i style="background:${c}"></i>`).join('')}</div><h4>${x.name}</h4><p>${x.brief}</p><div class="meta"><span>🔤 ${pr.name}</span><span>🎬 ${MOTION[x.motion].name}</span></div><button class="btn sm ${cur ? '' : 'solid'}" data-act="dir" data-k="${x.id}">${cur ? 'مطبّق ✓' : 'طبّق الاتجاه'}</button></div>`;
+    }).join('');
+    const pl = S.pl, gen = buildPalette(pl.color, pl.scheme, pl.mood), keys = ['paper', 'paper2', 'ink', 'accent', 'gold', 'ic1', 'ic2', 'dark'];
+    const lab = card('مختبر الألوان — من لون واحد إلى لوحة كاملة', `<div class="plrow"><label class="f"><span>لونك الأساسي</span><input type="color" data-dl="color" value="${pl.color}"></label><div class="f"><span>الخلفية</span><div class="chips">${[['light', 'فاتحة'], ['dark', 'داكنة (ملكية)']].map(([k, n]) => `<button class="chip btn-chip ${pl.mood === k ? 'on' : ''}" data-act="plmood" data-k="${k}"><span>${n}</span></button>`).join('')}</div></div></div><div class="chips">${SCHEMES.map(([k, n]) => `<button class="chip btn-chip ${pl.scheme === k ? 'on' : ''}" data-act="plscheme" data-k="${k}"><span>${n}</span></button>`).join('')}</div><p class="hint">${SCHEMES.find((x) => x[0] === pl.scheme)[2]}</p><div class="plprev" style="background:${gen.paper};color:${gen.ink};border-color:${gen.gold}"><b style="color:${gen.gold}">Aa · أنتم مدعوون</b><span style="color:${gen.inkSoft}">نص ثانوي هادئ على الخلفية</span><u style="background:${gen.accent}"></u></div><div class="strip">${keys.map((k) => `<i title="${k}" style="background:${gen[k]}"></i>`).join('')}</div><button class="btn solid" data-act="plapply">تطبيق هذه اللوحة</button>`, 'القاعدة المهنية 60-30-10: ٦٠٪ خلفية هادئة، ٣٠٪ لون مميز، ١٠٪ لمسة ذهبية. المختبر يضبط التباين تلقائياً.');
+    const groups = { err: 'يجب إصلاحه', warn: 'يُنصح بتحسينه', info: 'لمسات احترافية', good: 'نقاط القوة' }, lvIcon = { err: '⛔', warn: '⚠️', info: '💡', good: '✅' };
+    const list = Object.keys(groups).map((lv) => { const its = r.items.map((x, i) => [x, i]).filter(([x]) => x.level === lv); return its.length ? `<h4 class="gh">${groups[lv]}</h4>${its.map(([x, i]) => `<div class="adv ${lv}"><i>${lvIcon[lv]}</i><div><b>${esc(x.title)}</b><p>${esc(x.why)}</p></div>${x.fix ? `<button class="btn sm solid" data-act="fix" data-i="${i}">${esc(x.fix.label)}</button>` : ''}</div>`).join('')}` : ''; }).join('');
+    return card('تقرير المخرج الفني', `<div class="score">${ring}<div class="dims">${bars}</div></div><p class="hint">يراجع المخرج دعوتك كمصمم محترف: اللون، الخطوط، المحتوى، الحركة والجاهزية — ثم يقترح إصلاحات تُطبَّق بنقرة (ويمكنك التراجع بزر ↶).</p>`) +
+      card('اتجاهات فنية مقترحة', `<div class="chips">${tones.map(([k, n]) => `<button class="chip btn-chip ${S.tone === k ? 'on' : ''}" data-act="tone" data-k="${k}"><span>${n}</span></button>`).join('')}</div><div class="dirs">${dirs}</div>`, 'كل اتجاه حزمة متكاملة: أجواء + لوحة ألوان + زوج خطوط + شخصية حركة. رُتّبت حسب نوع مناسبتك.') +
+      card('ملاحظات المخرج', list) + lab;
+  },
+  motion() {
+    const d = D(), M = motionOf(d), mo = d.motion || {}, e = (k) => gsap.parseEase(k);
+    const curve = (k) => { const f = e(k); let pth = ''; for (let i = 0; i <= 24; i++) { const t = i / 24, y = f(t); pth += `${i ? 'L' : 'M'}${(4 + t * 52).toFixed(1)},${(34 - y * 26).toFixed(1)} `; } return `<svg viewBox="0 0 60 40" class="curve"><path d="M4,34H56M4,8H56" class="g"/><path d="${pth}"/></svg>`; };
+    const cards = MOTION_IDS.map((id) => { const m = MOTION[id]; return `<button class="mo ${M.id === id ? 'on' : ''}" data-act="mopreset" data-k="${id}">${curve(m.enter)}<b>${m.name}</b><small>${m.mood}</small></button>`; }).join('');
+    const rows = [['العبارة الافتتاحية', 0.1, sec(M, 1)], ['الاسم الأول', 0.3, sec(M, 1.5)], ['الاسم الثاني', 0.3 + 0.9 / M.speed, sec(M, 1.5)], ['الرمز &', sec(M, 0.9), sec(M, 1.2)], ['التاريخ والمدينة', sec(M, 2.1), sec(M, 1) + M.stagger * 1.6], ['مؤشر التمرير', sec(M, 2.8), sec(M, 1)]];
+    const tot = Math.max(...rows.map(([, a, b]) => a + b)), bud = heroBudget(M), okb = bud >= 2.3 && bud <= 4;
+    const tl = rows.map(([n, a, b]) => `<div class="tr"><span>${n}</span><div><i style="inset-inline-start:${(a / tot) * 100}%;width:${(b / tot) * 100}%"></i></div></div>`).join('');
+    const sl = (k, n, min, max, v, fmt) => `<label class="sl"><span>${n} <b data-out="${k}">${fmt(v)}</b></span><input type="range" data-mo="${k}" min="${min}" max="${max}" step="0.05" value="${v}"></label>`;
+    return card('شخصية الحركة', `<div class="mos">${cards}</div><p class="why">${M.why}</p><div class="row"><button class="btn solid" data-act="replay">▶ إعادة الظرف كاملاً</button><button class="btn" data-act="replayhero">↻ الغلاف فقط</button></div>`, 'لا حركة عشوائية: لكل شخصية منحنى تسارع وسرعة ومسافة وإيقاع ثابت يُطبَّق على كل الأقسام.') +
+      card('ضبط دقيق', sl('speed', 'السرعة', 0.6, 1.6, mo.speed ?? 1, (v) => `×${Number(v).toFixed(2)}`) + sl('dist', 'مسافة الحركة', 0, 1.6, mo.dist ?? 1, (v) => `${Math.round(v * 100)}٪`) + sl('parallax', 'عمق التوازي (الطبقات)', 0, 1.6, mo.parallax ?? 1, (v) => `${Math.round(v * 100)}٪`) + `<label class="sw-line"><input type="checkbox" data-mo="idle" ${mo.idle === false ? '' : 'checked'}><span>حركة الانتظار (الشريطة تتأرجح · الإطار «يتنفّس»)</span></label>`) +
+      card('جدول الغلاف الزمني', `<div class="tl">${tl}</div><p class="${okb ? 'okb' : 'badb'}">وصول المحتوى الأساسي ≈ ${bud.toFixed(1)} ثانية — ${okb ? 'ضمن النطاق الذهبي (٢٫٣ – ٤٫٠)' : bud > 4 ? 'طويلة؛ زِد السرعة' : 'قصيرة؛ أبطئ قليلاً'}</p>`, 'الشريط يوضح متى يظهر كل عنصر. المصمم الجيد يجعل العناصر تتتابع لا تتزامن، وبحدّ أقصى ٤ ثوانٍ للغلاف.') +
+      card('مبادئ الحركة المطبّقة', `<ul class="princ"><li><b>الدخول يتباطأ، الخروج يتسارع:</b> منحنى ${M.enter} للظهور و ${M.exit} للاختفاء (أسرع بنحو ٢٥٪).</li><li><b>مسافات صغيرة:</b> العناصر تنزاح ${Math.round(M.dist)}px فقط لتوجّه العين دون صخب.</li><li><b>تتابع ${Math.round(M.stagger * 1000)}ms:</b> يقرأ كحركة واحدة منظّمة.</li><li><b>الأسماء العربية لا تُقطّع:</b> تظهر كوحدة متصلة (مسح + وضوح تدريجي) حفاظاً على اتصال الحروف.</li><li><b>«تقليل الحركة»:</b> تتحول الحركة كلها إلى ظهور هادئ تلقائياً.</li></ul>`);
   },
   look() {
     const d = D(), def = THEME_DEFAULTS[d.theme], pal = d.palette || {};
@@ -191,6 +226,7 @@ function onInput(t) {
   if (t.dataset.sec) { const on = new Set(d.sections); t.checked ? d.sections.push(t.dataset.sec) : (d.sections = d.sections.filter((k) => k !== t.dataset.sec)); return commit(true); }
   if (t.dataset.priv) { cur().priv[t.dataset.priv] = t.value; return saveDb(); }
   if (t.dataset.lab) { lab[t.dataset.lab] = t.value; return; }
+  if (t.dataset.mo) { d.motion ||= {}; const k = t.dataset.mo; if (k === 'idle') d.motion.idle = t.checked; else { d.motion[k] = Number(t.value); const o = t.parentElement.querySelector('[data-out]'); if (o) o.textContent = k === 'speed' ? `×${(+t.value).toFixed(2)}` : `${Math.round(t.value * 100)}٪`; } return commit(); }
   if (t.dataset.g) { const g = d.guests[t.dataset.g]; g[t.dataset.f] = t.dataset.f === 'seats' ? Math.max(1, parseInt(t.value, 10) || 1) : t.value; return commit(); }
   if (t.dataset.gp) { cur().priv.phones[t.dataset.gp] = t.value; return saveDb(); }
   if (t.dataset.path) {
@@ -202,7 +238,8 @@ function onInput(t) {
 }
 $('#panel').addEventListener('input', (e) => { if (e.target.type !== 'file') onInput(e.target); });
 $('#panel').addEventListener('change', async (e) => {
-  const t = e.target; if (t.dataset.slot && t.files[0]) {
+  const t = e.target; if (t.dataset.dl) { S.pl[t.dataset.dl] = t.value; return renderPanel(); }
+  if (t.dataset.slot && t.files[0]) {
     const slot = SLOTS.find((s) => s.id === t.dataset.slot);
     try { D().assets[slot.id] = await shrink(t.files[0], slot.w); commit(true); toast('تم رفع الصورة ✓'); } catch { toast('تعذّر قراءة الصورة', 'err'); }
   }
@@ -220,6 +257,14 @@ $('#panel').addEventListener('click', async (e) => {
   else if (a === 'pal') { d.palette = clone(PALETTES[i].v); commit(true); }
   else if (a === 'palreset') { delete d.palette[k]; commit(true); } else if (a === 'slotreset') { delete d.assets[k]; commit(true); }
   else if (a === 'secup' || a === 'secdown') { const j = d.sections.indexOf(k); swap(d.sections, j, a === 'secup' ? j - 1 : j + 1); commit(true); }
+  else if (a === 'fix') { S.rev[i]?.fix.apply(d); commit(true); toast('طُبّق الإصلاح ✓'); }
+  else if (a === 'dir') { applyDirection(d, rankDirections(d).find((x) => x.id === k)); commit(true); toast('طُبّق الاتجاه الفني ✓'); }
+  else if (a === 'tone') { S.tone = k; renderPanel(); }
+  else if (a === 'plscheme') { S.pl.scheme = k; renderPanel(); } else if (a === 'plmood') { S.pl.mood = k; renderPanel(); }
+  else if (a === 'plapply') { d.palette = buildPalette(S.pl.color, S.pl.scheme, S.pl.mood); commit(true); toast('طُبّقت اللوحة ✓'); }
+  else if (a === 'mopreset') { d.motion = { ...(d.motion || {}), preset: k }; commit(true); push({ reset: true, envelope: true }); }
+  else if (a === 'replay') push({ reset: true, envelope: true });
+  else if (a === 'replayhero') ifr.contentWindow.postMessage({ type: 'invite:hero' }, '*');
   else if (a === 'goto') { S.tab = k; renderRail(); renderPanel(); }
   else if (a === 'gadd') { d.guests[token()] = { name: 'ضيف جديد', seats: 1, audience: 'all' }; commit(true); }
   else if (a === 'gdel') { delete d.guests[k]; delete cur().priv.phones[k]; commit(true); }

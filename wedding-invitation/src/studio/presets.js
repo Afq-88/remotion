@@ -84,7 +84,7 @@ export function normalize(d) {
   (d.schedule ||= []).forEach((c) => { c.title = o(c.title); });
   (d.venues ||= []).forEach((v) => { v.name = o(v.name); v.address = o(v.address); v.date ||= ''; });
   d.og ||= { title: '', description: '', image: '' }; d.rsvp ||= { endpoint: '', deadline: '', maxPlusOnes: 1 };
-  d.palette ||= {}; d.fonts ||= {}; d.assets ||= {}; d.guests ||= {}; d.event ||= 'wedding'; d.lang ||= ['ar', 'en'];
+  d.palette ||= {}; d.fonts ||= {}; d.assets ||= {}; d.motion ||= {}; d.guests ||= {}; d.event ||= 'wedding'; d.lang ||= ['ar', 'en'];
   d.sections ||= SECTIONS.map((s) => s[0]); d.couple ||= {}; ['bride', 'groom', 'brideAr', 'groomAr'].forEach((k) => (d.couple[k] ||= ''));
   return d;
 }

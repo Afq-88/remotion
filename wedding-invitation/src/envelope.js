@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { UI, ui, SINGLE } from './i18n.js';
 import { THEMES, asset } from './themes.js';
+import { motionOf } from './motion.js';
 
 const initials = (d, lang) => {
   const a = (lang === 'ar' ? d.couple.brideAr : d.couple.bride) || '', b = SINGLE.has(d.event) ? '' : (lang === 'ar' ? d.couple.groomAr : d.couple.groom) || '';
@@ -43,14 +44,14 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
   el.screen.style.setProperty('--rb1', pal.ribbon1 || th.ribbon[0]); el.screen.style.setProperty('--rb2', pal.ribbon2 || pal.ribbon1 || th.ribbon[1]);
   q('.lang-mini').addEventListener('click', () => onLang());
 
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, M = motionOf(data);
   gsap.set(el.flap, { transformOrigin: '50% 0', rotateX: 0, zIndex: 6 });
   gsap.set(el.lining, { opacity: 0 });
   // entrance + idle
-  gsap.from(el.env, { y: 40, opacity: 0, scale: 0.94, duration: 1.1, ease: 'expo.out' });
+  gsap.from(el.env, { y: M.dist + 8, opacity: 0, scale: 0.94, duration: 1.1 / M.speed, ease: M.enter });
   gsap.from([el.hint, el.greet], { opacity: 0, y: 12, duration: 0.9, delay: 0.5, ease: 'power3.out' });
   const idle = gsap.timeline({ repeat: -1, yoyo: true, defaults: { ease: 'sine.inOut' } });
-  if (!reduce) {
+  if (!reduce && M.idle) {
     idle.to(el.bow, { rotate: 3, y: 2, duration: 2.2, transformOrigin: '50% 60%' }, 0)
       .to(el.rl, { skewY: -0.8, duration: 2.2 }, 0).to(el.rr, { skewY: 0.8, duration: 2.2 }, 0)
       .to(el.env, { y: -6, duration: 2.8 }, 0);
@@ -63,11 +64,11 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
     if (navigator.vibrate) navigator.vibrate(30);
     el.screen.classList.add('opening');
     return new Promise((resolve) => {
-      const dur = reduce ? 0.01 : 1;
+      const dur = reduce ? 0.01 : M.envelope;
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.to([el.hint, el.greet], { opacity: 0, y: 10, duration: 0.35 * dur }, 0)
         // (a) ribbon unties
-        .to(el.bow, { scale: 0.4, opacity: 0, rotate: -12, duration: 0.5 * dur, ease: 'power2.in' }, 0)
+        .to(el.bow, { scale: 0.4, opacity: 0, rotate: -12, duration: 0.5 * dur, ease: M.exit }, 0)
         .to(el.seal, { y: 8, opacity: 0.0, duration: 0.5 * dur }, 0.25 * dur)
         .to(el.rl, { xPercent: -115, duration: 0.8 * dur, ease: 'expo.inOut' }, 0.12 * dur)
         .to(el.rr, { xPercent: 115, duration: 0.8 * dur, ease: 'expo.inOut' }, 0.12 * dur)
@@ -82,7 +83,7 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
           gsap.set(el.card, { zIndex: 20 });
           const r = el.card.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
           const s = Math.max(vw / r.width, vh / r.height) * 1.02;
-          gsap.to(el.card, { x: `+=${vw / 2 - (r.left + r.width / 2)}`, y: `+=${vh / 2 - (r.top + r.height / 2)}`, scale: s, borderRadius: 0, duration: 1.15 * dur, ease: 'expo.inOut' });
+          gsap.to(el.card, { x: `+=${vw / 2 - (r.left + r.width / 2)}`, y: `+=${vh / 2 - (r.top + r.height / 2)}`, scale: s, borderRadius: 0, duration: 1.15 * dur, ease: M.id === 'crisp' ? 'power3.inOut' : 'expo.inOut' });
           // (d) envelope fades away
           gsap.to([el.env.querySelectorAll('.env-back,.env-lining,.env-pocket,.env-flap,.env-cover')], { opacity: 0, duration: 0.7 * dur, delay: 0.25 * dur });
           gsap.delayedCall(1.0 * dur, () => resolve());

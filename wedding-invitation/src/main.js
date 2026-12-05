@@ -26,12 +26,13 @@ const FONT_VARS = { namesAr: ['--f-ar-names', "'Noto Naskh Arabic', serif"], bod
 
 /** theme → document: palette, fonts, custom artwork, <title> */
 function applyTheme(data) {
-  const html = document.documentElement, st = html.style;
-  [...Object.values(PAL), ...Object.values(FONT_VARS).map((v) => v[0]), '--names-font'].forEach((p) => st.removeProperty(p));
+  const html = document.documentElement, targets = [html.style, document.body.style]; // body too: [data-theme] blocks also match <body> and would shadow html-level overrides
+  const setP = (k, v) => targets.forEach((st) => st.setProperty(k, v));
+  [...Object.values(PAL), ...Object.values(FONT_VARS).map((v) => v[0]), '--names-font'].forEach((p) => targets.forEach((st) => st.removeProperty(p)));
   html.dataset.theme = data.theme; document.body.dataset.theme = data.theme;
-  for (const [k, v] of Object.entries(data.palette || {})) if (PAL[k] && v) st.setProperty(PAL[k], v);
-  for (const [k, v] of Object.entries(data.fonts || {})) if (FONT_VARS[k] && v) st.setProperty(FONT_VARS[k][0], `'${v}', ${FONT_VARS[k][1]}`);
-  if (data.fonts?.namesAr) st.setProperty('--names-font', data.fonts.namesAr);
+  for (const [k, v] of Object.entries(data.palette || {})) if (PAL[k] && v) setP(PAL[k], v);
+  for (const [k, v] of Object.entries(data.fonts || {})) if (FONT_VARS[k] && v) setP(FONT_VARS[k][0], `'${v}', ${FONT_VARS[k][1]}`);
+  if (data.fonts?.namesAr) setP('--names-font', data.fonts.namesAr);
   setAssets(data.assets);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', data.palette?.paper || (THEMES[data.theme] || THEMES.mediterranean).meta);
   if (data.og?.title) document.title = data.og.title;
@@ -100,6 +101,7 @@ function studioMode() {
         S.app.update(m.data, { guest: S.guest, token: S.token, lang: S.lang });
       } else { prepare(m.data, m.token, m.lang); showEnvelope(); }
     } else if (m.type === 'invite:scroll') S.app?.scrollTo(m.sel);
+    else if (m.type === 'invite:hero') S.app?.replayHero();
     else if (m.type === 'invite:open') openInvite();
   });
   parent.postMessage({ type: 'invite:ready' }, '*');

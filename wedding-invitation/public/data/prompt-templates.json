@@ -23,6 +23,19 @@
    "no": "rectangular frame, border near the edges, giant flowers, dense bouquet, mockup, desk scene, glossy 3D"
   },
   {
+   "id": "envelope-cover",
+   "assetKey": "envelope-cover",
+   "title": "الظرف المغلق (غلاف كامل الشاشة)",
+   "where": "شاشة الافتتاح: صورة كاملة لظرف مغلق بختمه. يلمسها الضيف فتنفتح الدعوة. إن رفعتَها تحلّ محل الظرف المرسوم (الغطاء والشريط) فلا حاجة لتوليدهما.",
+   "aspect": "9:16",
+   "transparent": false,
+   "w": 1290,
+   "min": 900,
+   "tip": "اختياري وأفخم من الظرف المرسوم. اجعل الختم في وسط الصورة تقريباً والظرف يملأ الإطار. بدون نص.",
+   "template": "Luxury wedding invitation envelope, full-frame vertical close-up, one complete closed envelope fills the canvas shown straight on, unmistakable envelope with a softly pointed triangular top flap folded down, curved fold edges and fine crease lines, closed at the centre with a beautiful round wax seal, handmade textured paper with realistic fibers, fine hand-painted {motifs} around the edges, palette of {palette}, {mood}, airy balanced composition with the seal as the focal point, elegant stationery product photography, soft daylight --ar 9:16 {params} {sref}",
+   "no": "cropped envelope, flat vector, phone mockup, hands, mockup, text, letters"
+  },
+  {
    "id": "envelope",
    "assetKey": "envelope",
    "title": "الظرف",
@@ -213,6 +226,18 @@
    "for": "hero",
    "title": "وصفة الموقع ٢ — خلفية بإطار بيضاوي بارز",
    "text": "Flat front facing luxurious romantic wedding background on warm ivory handmade paper. Elegant vertical oval wreath like frame centered with generous outer margins, formed from delicate embossed ivory botanical vines, slender leaves, and small refined flowers. Botanical decoration fuller at lower left and lower right, becoming sparse toward the top. Very small elegant bride and groom standing together at lower center inside the oval - simplified graceful embossed ivory line art figures, bride in flowing gown, groom in formal suit. Enormous clean blank ivory space inside the upper two thirds of the oval for wedding typography. Intricate but restrained shallow paper relief, monochrome white on ivory, tiny muted champagne gold accents on a few flower centers and leaves. Sophisticated luxury wedding invitation aesthetic, handcrafted paper embossing, even soft illumination. No rectangular frame, no border near edges, no text, no church, no altar, no giant flowers, no dense bouquet."
+  },
+  {
+   "id": "r3",
+   "for": "envelope-cover",
+   "title": "وصفة الموقع ٣ — ظرف قطن عاجي بختم أزرق بودرة",
+   "text": "luxury wedding invitation envelope, full-frame vertical close-up, handmade ivory white cotton paper with a softly textured surface, four elegant envelope flaps folding toward the center, a round powder blue wax seal embossed with a delicate leaf sprig, fine hand-painted botanical branches in soft powder blue and muted slate blue flowing lightly around the edges, a few tiny blossoms, airy and balanced composition with plenty of visible white paper, elegant romantic stationery product photography, soft cool daylight, realistic paper fibers, subtle natural shadows, refined blue and white palette, original botanical arrangement, silver only as a very subtle tiny highlight --no green, beige, gold, text, letters, logo, watermark, glitter"
+  },
+  {
+   "id": "r4",
+   "for": "envelope-cover",
+   "title": "وصفة الموقع ٤ — ظرف وردي مرصّع باللؤلؤ",
+   "text": "Breathtaking magical luxury wedding invitation cover, full screen vertical 9:16 artwork. One complete closed envelope fills the canvas, shown straight on. Unmistakable envelope: softly pointed triangular top flap folded down, curved fold edges and fine crease lines visible, closed at center with a beautiful round dusty rose wax seal. Rich warm ivory paper with blush pink undertone, soft rose shading, delicate champagne details - luminous and romantic. Exquisite opalescent pearl adornments: many tiny hand placed seed pearls, a few larger luminous pearls, delicate pearl embroidery tracing the flap, elegant curved pearl strands flowing across the paper. Subtle mother of pearl shimmer, tiny candlelight glints. Pearl details feel dimensional, intricate, couture - beautifully arranged, not heavy. Dreamy, enchanting, feminine, extraordinary Pinterest wedding stationery aesthetic. Luxurious handmade paper craft, soft magical glow, rich tactile detail, graceful composition. Flap and central wax seal as focal point. --no plain white, blank minimal design, cropped envelope, flat vector, phone mockup, hands, flowers, text, watermark"
   }
  ]
 }

@@ -84,6 +84,7 @@ function mock(slotId) {
   const th = ctx.D().theme, B = ctx.BASE, on = (...ids) => (ids.includes(slotId) ? 'hl' : 'dim'), U = urlOf;
   const builtin = (n) => `${B}themes/${th}/${n}.svg`;
   if (slotId === 'hero') return `<div class="mk mk-cover"><div class="mk-h ${on('hero')}" ${bi(U('hero') || builtin('hero-sky'))}><i>${esc(A().opts.initials || 'S ♥ A')}</i></div><div class="mk-l"></div><div class="mk-l s"></div><div class="mk-l"></div></div>`;
+  if (slotId === 'envelope-cover') return `<div class="mk mk-cover"><div class="mk-h ${on('envelope-cover')}" ${bi(U('envelope-cover'))}><i>✦</i></div></div>`;
   if (['envelope', 'flap', 'ribbon'].includes(slotId)) return `<div class="mk mk-env"><div class="mk-eb ${on('envelope')}" ${bi(U('envelope'))}></div><div class="mk-ef ${on('flap')}" ${bi(U('flap'))}></div><div class="mk-er ${on('ribbon')}" ${bi(U('ribbon'))}></div><div class="mk-seal"></div></div>`;
   if (slotId === 'frame') return `<div class="mk mk-frame"><div class="mk-cd"><b>١٤</b><b>٠٦</b><b>٢٢</b></div><div class="mk-fr ${on('frame')}" ${bi(U('frame') || builtin('frame'))}></div></div>`;
   if (slotId === 'clouds') return `<div class="mk mk-story"><div class="mk-cl ${on('clouds')}" ${bi(U('clouds') || builtin('clouds'))}></div><div class="mk-l"></div><div class="mk-l s"></div><div class="mk-l"></div></div>`;

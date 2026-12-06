@@ -249,3 +249,16 @@ html[dir='rtl'] .cal-menu { transform: translateX(50%); }
 .art-ribbon .ribbon { background: var(--rib-img) center / 100% 100% no-repeat; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
 .art-ribbon .ribbon::after { opacity: .5; }
 .icon.art { object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .12)); }
+/* full-screen closed-envelope cover (slot "envelope-cover") */
+.env-screen.full .env { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; aspect-ratio: auto; transform: none !important; }
+.env-screen.full .env > :not(.env-card) { display: none; }
+.env-screen.full .env-card { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; transform: none; }
+.env-screen.full::before { display: none; }
+.full-cover { position: fixed; inset: 0; z-index: 30; cursor: pointer; background: #000; }
+.full-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.env-screen.full .hint, .env-screen.full .greet { position: fixed; left: 0; right: 0; z-index: 40; text-align: center; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.55); }
+.env-screen.full .hint { bottom: max(26px, env(safe-area-inset-bottom)); } .env-screen.full .greet { top: max(22px, env(safe-area-inset-top)); }
+.env-screen.full .lang-mini { z-index: 50; }
+.env-screen.full .env-stage { perspective: none; padding: 0; position: static; display: contents; }
+.env-screen.full .env { filter: none; transform-style: flat; }
+.env-screen.full .hint { justify-content: center; }

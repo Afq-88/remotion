@@ -36,12 +36,14 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
         <div class="seal"><span>${initials(data, lang)}</span></div>
         <div class="bow">${bowSvg()}</div>
       </div>
+      ${custom('envelope-cover') ? `<div class="full-cover" role="button" tabindex="0" aria-label="${UI.ar.tap} · ${UI.en.tap}"><img src="${custom('envelope-cover')}" alt="" decoding="async" fetchpriority="high"/></div>` : ''}
       <p class="hint"><span>${UI.ar.tap}</span><i>·</i><span lang="en">${UI.en.tap}</span></p>
     </div>
   </div>`;
   const q = (s) => root.querySelector(s);
   const el = { screen: q('.env-screen'), env: q('.env'), flap: q('.env-flap'), lining: q('.env-lining'), card: q('.env-card'), pocket: q('.env-pocket'), cover: q('.env-cover'), rl: q('.ribbon.rl'), rr: q('.ribbon.rr'), bow: q('.bow'), seal: q('.seal'), hint: q('.hint'), stage: q('.env-stage'), greet: q('.greet') };
   for (const [k, v] of [['--env-img', 'envelope'], ['--flap-img', 'flap'], ['--rib-img', 'ribbon']]) { const u = custom(v); if (u) { el.screen.style.setProperty(k, `url("${u}")`); el.screen.classList.add(`art-${v}`); } }
+  const fullCover = q('.full-cover'); if (fullCover) el.screen.classList.add('full');
   el.screen.style.setProperty('--rb1', pal.ribbon1 || th.ribbon[0]); el.screen.style.setProperty('--rb2', pal.ribbon2 || pal.ribbon1 || th.ribbon[1]);
   q('.lang-mini').addEventListener('click', () => onLang());
 
@@ -52,7 +54,7 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
   gsap.from(el.env, { y: M.dist + 8, opacity: 0, scale: 0.94, duration: 1.1 / M.speed, ease: M.enter });
   gsap.from([el.hint, el.greet], { opacity: 0, y: 12, duration: 0.9, delay: 0.5, ease: 'power3.out' });
   const idle = gsap.timeline({ repeat: -1, yoyo: true, defaults: { ease: 'sine.inOut' } });
-  if (!reduce && M.idle) {
+  if (!reduce && M.idle && !fullCover) {
     idle.to(el.bow, { rotate: 3, y: 2, duration: 2.2, transformOrigin: '50% 60%' }, 0)
       .to(el.rl, { skewY: -0.8, duration: 2.2 }, 0).to(el.rr, { skewY: 0.8, duration: 2.2 }, 0)
       .to(el.env, { y: -6, duration: 2.8 }, 0);
@@ -64,6 +66,14 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
     opened = true; idle.kill(); gsap.set(el.env, { y: 0 });
     if (navigator.vibrate) navigator.vibrate(30);
     el.screen.classList.add('opening');
+    if (fullCover) return new Promise((resolve) => { // one picture of a closed envelope: it swells toward the seal and dissolves into the card
+      const dur = reduce ? 0.01 : M.envelope, tl = gsap.timeline({ defaults: { ease: 'power2.inOut' }, onComplete: resolve });
+      gsap.set(fullCover, { transformOrigin: '50% 48%' });
+      tl.to([el.hint, el.greet], { opacity: 0, y: 10, duration: 0.3 * dur, ease: 'power3.out' }, 0)
+        .to(fullCover, { scale: 1.06, duration: 0.5 * dur }, 0)
+        .fromTo(el.card, { scale: 1.08 }, { scale: 1, duration: 1.4 * dur, ease: 'power3.out' }, 0.45 * dur)
+        .to(fullCover, { scale: 1.5, opacity: 0, duration: 1.1 * dur, ease: 'power2.in' }, 0.5 * dur);
+    });
     return new Promise((resolve) => {
       const dur = reduce ? 0.01 : M.envelope;
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
@@ -95,6 +105,6 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
     return new Promise((res) => gsap.to(el.screen, { opacity: 0, duration: 0.9, ease: 'power2.out', onComplete: () => { root.innerHTML = ''; res(); } }));
   }
   const trigger = (e) => { if (e.type === 'click' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); root.dispatchEvent(new CustomEvent('env:open')); } };
-  el.env.addEventListener('click', trigger); el.env.addEventListener('keydown', trigger);
+  const hit = fullCover || el.env; hit.addEventListener('click', trigger); hit.addEventListener('keydown', trigger);
   return { open, dismiss, el };
 }

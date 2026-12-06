@@ -156,3 +156,12 @@ textarea[data-priv] { width: 100%; }
 .aw-tc .aw-btn{padding:0 10px;font-size:.88rem;flex:1}
 @media(prefers-reduced-motion:reduce){.aw *,.mk *{animation:none!important;transition:none!important}}
 html,body{overflow-x:hidden;max-width:100vw}
+
+/* ===== بطاقة الفيلم (.fc) ===== */
+.fc-an{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:start}.fc-poster{width:110px;border-radius:10px;border:1px solid var(--bl2)}
+.fc-sws{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.fc-sw{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;background:var(--iv);border-radius:10px;padding:4px 8px}.fc-sw i{width:22px;height:22px;border-radius:50%;border:1px solid #0003}.fc-sw small{direction:ltr}
+.fc-end{width:90px;min-height:48px;border:1px solid var(--bl2);border-radius:12px;text-align:center;font:inherit}
+.fc-chk{display:flex;gap:10px;align-items:flex-start;min-height:48px;padding:8px 0;font-size:.95rem}.fc-chk input{width:26px;height:26px;accent-color:var(--gd);flex:none}
+.fc-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fc-ta{direction:rtl;text-align:right;font-family:inherit;font-size:1rem}
+.fc-pv{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column}.fc-pv iframe{flex:1;border:0;width:100%}.fc-pv .aw-btn{margin:8px;align-self:flex-start}
+@media(max-width:480px){.fc-an{grid-template-columns:1fr}.fc-poster{width:90px}}

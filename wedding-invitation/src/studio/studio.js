@@ -17,6 +17,7 @@ import { MOTION, MOTION_IDS, motionOf, sec, heroBudget } from '../motion.js';
 import { promptPack, CONCEPTS } from './promptlab.js';
 import { exportSite, publishable, renderCard, download, slugOk } from './exporter.js';
 import * as Art from './art/wizard.js';
+import * as Film from './filmcard.js';
 import { resolveRefs, copyArt, materialize, listArt, urlFor } from './art/artstore.js';
 
 /* ------------------------------------------------------------------ helpers */
@@ -62,7 +63,7 @@ async function boot() {
   }
   if (!cur()) db.current = db.projects[0].id;
   S.plang = D().defaultLang || 'ar';
-  Art.init(artCtx); await preloadArt(cur().id);
+  Art.init(artCtx); Film.init(artCtx); await preloadArt(cur().id);
   renderTop(); renderRail(); renderPanel(); renderTools(); loadPreview(); snap(true);
 }
 
@@ -71,12 +72,12 @@ function renderTop() {
   $('#projSel').innerHTML = db.projects.map((p) => `<option value="${p.id}" ${p.id === db.current ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   $('#projName').value = cur().name;
 }
-$('#projSel').addEventListener('change', async (e) => { db.current = e.target.value; S.plang = D().defaultLang || 'ar'; S.ptoken = ''; S.hist = []; S.hi = -1; Art.reset(); await preloadArt(db.current); fullRefresh(); snap(true); saveDb(); });
+$('#projSel').addEventListener('change', async (e) => { db.current = e.target.value; S.plang = D().defaultLang || 'ar'; S.ptoken = ''; S.hist = []; S.hi = -1; Art.reset(); Film.reset(); await preloadArt(db.current); fullRefresh(); snap(true); saveDb(); });
 $('#projName').addEventListener('input', (e) => { cur().name = e.target.value; $('#projSel').selectedOptions[0].textContent = e.target.value; saveDb(); });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-top]')?.dataset.top; if (!t) return;
   if (t === 'new') newModal();
-  if (t === 'dup') { const p = newProject(clone(D()), cur().name + ' (نسخة)'); p.data.slug += '-' + uid().slice(0, 3); p.priv = clone(cur().priv); const from = cur().id; db.projects.push(p); db.current = p.id; Art.reset(); copyArt(from, p.id).then(() => preloadArt(p.id)).then(() => { fullRefresh(); saveDb(); toast('تم نسخ المشروع'); }); }
+  if (t === 'dup') { const p = newProject(clone(D()), cur().name + ' (نسخة)'); p.data.slug += '-' + uid().slice(0, 3); p.priv = clone(cur().priv); const from = cur().id; db.projects.push(p); db.current = p.id; Art.reset(); Film.reset(); copyArt(from, p.id).then(() => preloadArt(p.id)).then(() => { fullRefresh(); saveDb(); toast('تم نسخ المشروع'); }); }
   if (t === 'del') { if (db.projects.length < 2) return toast('لا يمكن حذف آخر مشروع', 'err'); modal('حذف المشروع', `<p>سيُحذف «${esc(cur().name)}» نهائياً من هذا المتصفح. تأكد أنك صدّرت نسخة JSON إن احتجتها.</p><button class="btn danger" data-do>حذف نهائي</button>`, (m) => $('[data-do]', m).addEventListener('click', () => { db.projects = db.projects.filter((p) => p.id !== db.current); db.current = db.projects[0].id; m.remove(); fullRefresh(); saveDb(); })); }
   if (t === 'undo') undo(); if (t === 'redo') redo();
 });
@@ -99,7 +100,7 @@ function restore() { cur().data = normalize(JSON.parse(S.hist[S.hi])); S.lastSna
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { if (e.target.matches('input,textarea') && !e.shiftKey) return; e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 
 /* ------------------------------------------------------------------ rail & panels */
-const TABS = [['hub', '🚀', 'غرفة الإنتاج'], ['basics', '🏠', 'الأساسيات'], ['create', '✨', 'المصمم الإبداعي'], ['letters', '🔤', 'الحروف والأسماء'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['music', '🎵', 'الموسيقى'], ['video', '🎞', 'فيديو الدعوة'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['market', '📣', 'التسويق'], ['art', '🖼', 'مرشد الرسومات'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
+const TABS = [['hub', '🚀', 'غرفة الإنتاج'], ['basics', '🏠', 'الأساسيات'], ['create', '✨', 'المصمم الإبداعي'], ['letters', '🔤', 'الحروف والأسماء'], ['director', '🎯', 'المخرج الفني'], ['look', '🎨', 'المظهر'], ['motion', '🎬', 'الحركة'], ['content', '📝', 'المحتوى'], ['music', '🎵', 'الموسيقى'], ['video', '🎞', 'فيديو الدعوة'], ['sections', '🧩', 'الأقسام'], ['guests', '👥', 'الضيوف'], ['rsvp', '📊', 'الردود'], ['checks', '✅', 'الفحص'], ['market', '📣', 'التسويق'], ['art', '🖼', 'مرشد الرسومات'], ['film', '🎴', 'بطاقة الفيلم'], ['lab', '🪄', 'مختبر الصور'], ['export', '📤', 'التصدير']];
 function renderRail() {
   const issues = runChecks(D()).filter((c) => c.level !== 'info').length;
   $('#rail').innerHTML = TABS.map(([id, ic, name]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}" aria-label="${name}"><i>${ic}</i><span>${name}</span>${id === 'checks' && issues ? `<em>${issues}</em>` : ''}${id === 'director' ? `<em class="sc">${review(D()).overall}</em>` : ''}</button>`).join('');
@@ -115,6 +116,7 @@ const localDate = (iso) => (iso || '').slice(0, 16), offsetOf = (iso) => (/([+-]
 
 const PANELS = {
   art() { return Art.html(); },
+  film() { return Film.html(); },
   basics() {
     const d = D(), single = SINGLE_HOST.has(d.event);
     return card('نوع المناسبة', `<div class="chips">${EVENT_LIST.map((e) => `<label class="chip"><input type="radio" name="ev" data-path="event" value="${e.id}" ${d.event === e.id ? 'checked' : ''}><span>${e.label}</span></label>`).join('')}</div>`, 'يغيّر النصوص الجاهزة (عبارة الدعوة، عناوين الأقسام).') +
@@ -482,11 +484,11 @@ function present(kind = 'phone') {
 async function preloadArt(pid) { try { await Art.preload(pid); } catch { /* storage unavailable: art simply stays empty */ } }
 const artCtx = {
   cur, D, BASE, esc, toast, copy, commit, saveDb, download, tweak, present,
-  push: (o) => push(o), renderPanel: () => { if (S.tab === 'art') renderPanel(); },
+  rerender: () => renderPanel(), push: (o) => push(o), renderPanel: () => { if (S.tab === 'art') renderPanel(); },
   projectData: (pid) => db.projects.find((p) => p.id === pid).data,
   projectPriv: (pid) => db.projects.find((p) => p.id === pid).priv,
   createProject: async (theme, name) => { const p = newProject(starter('wedding', theme), name); db.projects.push(p); return p; },
-  afterSwitch: async (pid) => { db.current = pid; S.hist = []; S.hi = -1; Art.reset(); await preloadArt(pid); fullRefresh(); snap(true); saveDb(); },
+  afterSwitch: async (pid) => { db.current = pid; S.hist = []; S.hi = -1; Art.reset(); Film.reset(); await preloadArt(pid); fullRefresh(); snap(true); saveDb(); },
 };
 
 /* ------------------------------------------------------------------ preview */

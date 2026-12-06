@@ -174,7 +174,7 @@ function step4() {
 }
 /* ---- step 5 + themes */
 function step5() {
-  const a = A(), p = preset(), n = Object.keys(W.art).filter((k) => k !== '_anchor').length;
+  const a = A(), p = preset(), n = Object.keys(W.art).filter((k) => !k.startsWith('_')).length;
   return `<div class="aw-card"><h4>احفظ كل ما صنعته كثيم</h4><p class="aw-note">يُحفظ: ${n} صورة جاهزة + المظهر + البرومبتات + رمز الأسلوب. لاستخدامه لاحقاً في أي دعوة جديدة بنقرتين.</p>
    <label class="aw-f"><span>اسم الثيم</span><input data-awi="themeName" value="${esc(a.themeName || (p ? p.name : ''))}" placeholder="مثال: ورد لعائلة الصالح"></label>
    <button class="aw-btn primary big" data-aw="theme-save" ${W.saving ? 'disabled' : ''}>${W.saving ? 'جارٍ الحفظ…' : '💾 حفظ كثيم'}</button></div>
@@ -221,7 +221,7 @@ async function saveTheme() {
 }
 async function applyTheme(t, pid = ctx.cur().id) {
   const isCur = pid === ctx.cur().id;
-  if (isCur) { for (const s of Object.keys(W.art)) if (s !== '_anchor') await dropSlot(s); }
+  if (isCur) { for (const s of Object.keys(W.art)) if (!s.startsWith('_')) await dropSlot(s); }
   for (const [slot, r] of Object.entries(t.slots)) { const rec = { ...r, at: Date.now() }; if (isCur) await putSlot(slot, rec); else await store.putArt(pid, slot, rec); }
   const d = ctx.projectData(pid); d.theme = t.baseTheme || d.theme; d.palette = { ...t.appPalette };
   const pr = ctx.projectPriv(pid); pr.art = { ...(pr.art || {}), step: 4, presetId: t.presetId, opts: { ...t.opts }, sref: t.sref || '', i: 0, skipped: {}, view: 'wizard', themeName: t.name };

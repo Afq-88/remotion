@@ -28,12 +28,13 @@ function palette({ c, x }) {
     if (xx < bx || xx >= W - bx || y < by || y >= H - by) { edge[0].push(r); edge[1].push(g); edge[2].push(b); }
     else if (xx > W * 0.3 && xx < W * 0.7 && y > H * 0.3 && y < H * 0.7) { mid[0].push(r); mid[1].push(g); mid[2].push(b); chroma.push([Math.max(r, g, b) - Math.min(r, g, b), r, g, b]); }
   }
+  const el = edge[0].map((r, i) => 0.299 * r + 0.587 * edge[1][i] + 0.114 * edge[2][i]), em = el.reduce((a, v) => a + v, 0) / el.length, sd = Math.sqrt(el.reduce((a, v) => a + (v - em) ** 2, 0) / el.length);
   const outer = [med(edge[0]), med(edge[1]), med(edge[2])], paper = [med(mid[0]), med(mid[1]), med(mid[2])];
   chroma.sort((p, q) => q[0] - p[0]); const top = chroma.slice(0, Math.max(3, chroma.length * 0.04 | 0)), acc = top.length && top[0][0] > 40 ? [0, 1, 2].map((k) => top.reduce((s, t) => s + t[k + 1], 0) / top.length) : null;
   const L = (c3) => (0.299 * c3[0] + 0.587 * c3[1] + 0.114 * c3[2]) / 255, light = L(paper) > 0.55;
   const ink = light ? paper.map((v) => v * 0.2) : paper.map((v) => v + (255 - v) * 0.88);
   const accent = acc && Math.abs(L(acc) - L(paper)) > 0.22 ? acc : ink.map((v) => (light ? v + 40 : v - 40));
-  return { outer: hex(...outer), paper: hex(...paper), ink: hex(...ink), accent: hex(...accent) };
+  return { outer: hex(...outer), paper: hex(...paper), ink: hex(...ink), accent: hex(...accent), flat: sd < 16 };
 }
 async function analyze(file) {
   const url = URL.createObjectURL(file);
@@ -102,9 +103,10 @@ export function buildPage(f, src, poster) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${t.fonts}&display=swap">
 <style>:root{--bg:${c.outer};--paper:${c.paper};--ink:${c.ink};--acc:${c.accent};--ar:${ar.toFixed(4)};--bar:7svh;--cw:min(78vw,440px,calc(62svh*var(--ar)));--ow:min(100vw,calc((100svh - 2*var(--bar))*var(--ar)));--serif:${t.serif};--script:${t.script};--sans:${t.sans}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);-webkit-text-size-adjust:100%}html.sealed,html.sealed body{overflow:hidden;height:100%;overscroll-behavior:none}
-.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px;position:relative}
+.hero{isolation:isolate;overflow:hidden;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px;position:relative}
 .stage{width:var(--cw);aspect-ratio:var(--ar);cursor:pointer;transition:width 1.1s cubic-bezier(.65,0,.25,1);-webkit-tap-highlight-color:transparent;outline:none;perspective:1400px}
 .stage video,.stage img{width:100%;height:100%;display:block;object-fit:contain}
+${c.flat === false ? `.hero:before{content:"";position:absolute;inset:-40px;z-index:-1;background:url(${poster}) center/cover;filter:blur(30px) brightness(.85);transform:scale(1.1)}.stage{border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}.stage video{border-radius:14px}` : ''}
 body.opening .stage,body.done .stage{width:var(--ow)}body.still.opening .stage,body.still.done .stage{width:var(--cw)}
 .flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.5s cubic-bezier(.6,0,.2,1)}.flip>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.back{transform:rotateY(180deg);background:var(--paper);display:grid;place-items:center;text-align:center;padding:10%}body.opening .flip,body.done .flip{transform:rotateY(180deg)}
 .line{margin:0;font:500 .78rem/1.6 var(--sans);letter-spacing:.22em;text-transform:uppercase;opacity:.8;animation:pulse 2.6s ease-in-out infinite;transition:opacity .5s;text-align:center}body.opening .line,body.done .line{opacity:0;animation:none}

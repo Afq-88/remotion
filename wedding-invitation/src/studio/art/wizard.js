@@ -76,6 +76,7 @@ async function useOriginal(slot) { const rec = W.art[slot]; if (!rec?.orig) retu
 /* ------------------------------------------------------------------ small views */
 const esc = (s) => ctx.esc(s);
 const TU = new Map(); const thumbUrl = (t) => { if (!TU.has(t.id)) TU.set(t.id, URL.createObjectURL(t.thumb)); return TU.get(t.id); };
+const recipes = (forId) => { const r = (W.D.templates.recipes || []).filter((x) => x.for === forId); return r.length ? `<details class="aw-rc"><summary>وصفات جاهزة من الموقع (${r.length})</summary>${r.map((x) => `<p class="aw-note">${esc(x.title)}</p><textarea class="aw-ta" readonly rows="5" data-aw-sel>${esc(x.text)}</textarea><div class="aw-row"><button class="aw-btn" data-aw="copy" data-v="r:${x.id}">${W.copied === 'r:' + x.id ? 'تم النسخ ✓' : 'نسخ الوصفة'}</button></div>`).join('')}</details>` : ''; };
 function prompt(slot) { return slotPrompt(W.D, preset() || W.D.presets.presets[0], A().opts, A().sref, slot); }
 
 /** schematic phone/envelope diagram: the slot being worked on glows; everything else is dimmed. Uses the real uploaded art when there is some. */
@@ -110,7 +111,7 @@ function step1() {
 function step2() {
   const a = A(), p = preset(), anchor = urlOf('_anchor');
   return `<div class="aw-card"><h4>١) انسخ البرومبت الرئيسي</h4><textarea class="aw-ta" readonly rows="6" data-aw-sel>${esc(anchorPrompt(W.D, p, a.opts))}</textarea>
-  <div class="aw-row"><button class="aw-btn primary" data-aw="copy" data-v="anchor">${W.copied === 'anchor' ? 'تم النسخ ✓' : 'نسخ البرومبت'}</button><a class="aw-btn" href="${MJ_URL}" target="_blank" rel="noopener">فتح Midjourney ↗</a></div></div>
+  <div class="aw-row"><button class="aw-btn primary" data-aw="copy" data-v="anchor">${W.copied === 'anchor' ? 'تم النسخ ✓' : 'نسخ البرومبت'}</button><a class="aw-btn" href="${MJ_URL}" target="_blank" rel="noopener">فتح Midjourney ↗</a></div>${recipes('anchor')}</div>
   <div class="aw-card"><h4>٢) ولّد ٤ صور، ثم ارفع المفضلة</h4>${anchor ? cb(anchor, 'tall') : '<div class="aw-empty">لم تُرفع صورة بعد</div>'}
    <div class="aw-row">${fileBtn('anchor', anchor ? 'تغيير الصورة' : 'رفع الصورة المفضلة')}${anchor ? '<button class="aw-btn ghost" data-aw="anchor-del">حذف</button>' : ''}</div>
    ${anchor ? `<div class="aw-tip"><b>الآن في Midjourney:</b> اسحب هذه الصورة إلى خانة <b>Style Reference</b>. هذا يجعل كل الصور القادمة بنفس الأسلوب.</div>` : ''}</div>
@@ -131,7 +132,7 @@ function step3() {
    <div class="aw-main"><h3>${i + 1}/${S.length} — ${esc(s.title)} <small>${s.aspect}${s.transparent ? ' · شفافة' : ''}</small></h3><p class="aw-note">${esc(s.tip)}</p>
     <textarea class="aw-ta" readonly rows="6" data-aw-sel>${esc(prompt(s))}</textarea>
     <div class="aw-row"><button class="aw-btn primary" data-aw="copy" data-v="${s.id}">${W.copied === s.id ? 'تم النسخ ✓' : 'نسخ البرومبت'}</button><a class="aw-btn" href="${MJ_URL}" target="_blank" rel="noopener">فتح Midjourney ↗</a></div>
-    <div class="aw-row">${fileBtn(`slot:${s.id}`, rec ? 'استبدال الصورة' : '⬆ رفع الصورة')}${rec ? '<button class="aw-btn ghost" data-aw="slot-del">حذف</button>' : ''}</div>${result}</div></div>
+    ${recipes(s.id)}<div class="aw-row">${fileBtn(`slot:${s.id}`, rec ? 'استبدال الصورة' : '⬆ رفع الصورة')}${rec ? '<button class="aw-btn ghost" data-aw="slot-del">حذف</button>' : ''}</div>${result}</div></div>
   ${nav(['slot', '→ السابق', Math.max(0, i - 1)], i < S.length - 1 ? ['slot-next', st === 'ok' || st === 'seed' ? 'التالي ←' : 'تخطّي هذه الخانة ←'] : ['step', 'إنهاء: المعاينة ←', 4])}`;
 }
 function resultBlock(s, rec) {
@@ -253,7 +254,7 @@ async function onClick(e) {
     case 'opt': persist((x) => { x.opts[b.dataset.k] = v; }); return ctx.renderPanel();
     case 'next1': await applyPreset(); return goStep(2);
     case 'seed': { const p = preset() || W.D.presets.presets[0]; persist((x) => { x.presetId = p.id; }); W.busy = 'seed'; ctx.toast('أجهّز الصور التجريبية…'); const recs = await seedRecords(p); for (const [slot, r] of Object.entries(recs)) await putSlot(slot, r); await applyPreset(); syncAssets(); ctx.commit(false); W.busy = null; ctx.toast('جاهزة — تصفّح الخطوات ✓'); return goStep(3); }
-    case 'copy': { const text = v === 'anchor' ? anchorPrompt(W.D, preset(), a.opts) : prompt(slotDef(v)); await ctx.copy(text, 'تم النسخ ✓'); W.copied = v; ctx.renderPanel(); setTimeout(() => { if (W.copied === v) { W.copied = ''; ctx.renderPanel(); } }, 1800); return; }
+    case 'copy': { const text = v.startsWith('r:') ? W.D.templates.recipes.find((x) => x.id === v.slice(2)).text : v === 'anchor' ? anchorPrompt(W.D, preset(), a.opts) : prompt(slotDef(v)); await ctx.copy(text, 'تم النسخ ✓'); W.copied = v; ctx.renderPanel(); setTimeout(() => { if (W.copied === v) { W.copied = ''; ctx.renderPanel(); } }, 1800); return; }
     case 'anchor-del': await dropSlot('_anchor'); return ctx.renderPanel();
     case 'slot': persist((x) => { x.i = +v; }); return ctx.renderPanel();
     case 'slot-next': { const s = W.D.slots[a.i]; persist((x) => { if (!W.art[s.id]) x.skipped[s.id] = true; x.i = Math.min(W.D.slots.length - 1, x.i + 1); }); return ctx.renderPanel(); }

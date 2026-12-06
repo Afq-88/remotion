@@ -24,7 +24,8 @@ function vars({ D, preset, opts, sref, slot, iconIdx }) {
 const fill = (tpl, v) => tpl.replace(/\{([a-zA-Z]+)\}/g, (_, k) => v[k] ?? '');
 export function slotPrompt(D, preset, opts, sref, slot) {
   const iconIdx = /^icon-(\d)$/.test(slot.id) ? +slot.id.slice(5) - 1 : 0;
-  return `${clean(fill(slot.template, vars({ D, preset, opts, sref, slot, iconIdx })))} ${D.templates.common.avoid}`.replace(/ {2,}/g, ' ');
+  const extra = [slot.no, preset.lockNo].filter(Boolean).join(', '), avoid = D.templates.common.avoid + (extra ? `, ${extra}` : '');
+  return `${clean(fill(slot.template, vars({ D, preset, opts, sref, slot, iconIdx })))} ${avoid}`.replace(/ {2,}/g, ' ');
 }
 export function anchorPrompt(D, preset, opts) { return clean(fill(D.templates.anchorTemplate, vars({ D, preset, opts, sref: '', slot: { aspect: '9:16' }, iconIdx: 0 }))); }
 export const MJ_URL = 'https://www.midjourney.com';

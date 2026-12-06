@@ -262,3 +262,5 @@ html[dir='rtl'] .cal-menu { transform: translateX(50%); }
 .env-screen.full .env-stage { perspective: none; padding: 0; position: static; display: contents; }
 .env-screen.full .env { filter: none; transform-style: flat; }
 .env-screen.full .hint { justify-content: center; }
+.fc-half { position: absolute; inset: 0; background-size: cover; background-position: center; will-change: transform; }
+.fc-half.l { clip-path: inset(0 50% 0 0); } .fc-half.r { clip-path: inset(0 0 0 50%); }

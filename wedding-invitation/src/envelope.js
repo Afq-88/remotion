@@ -43,7 +43,12 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
   const q = (s) => root.querySelector(s);
   const el = { screen: q('.env-screen'), env: q('.env'), flap: q('.env-flap'), lining: q('.env-lining'), card: q('.env-card'), pocket: q('.env-pocket'), cover: q('.env-cover'), rl: q('.ribbon.rl'), rr: q('.ribbon.rr'), bow: q('.bow'), seal: q('.seal'), hint: q('.hint'), stage: q('.env-stage'), greet: q('.greet') };
   for (const [k, v] of [['--env-img', 'envelope'], ['--flap-img', 'flap'], ['--rib-img', 'ribbon']]) { const u = custom(v); if (u) { el.screen.style.setProperty(k, `url("${u}")`); el.screen.classList.add(`art-${v}`); } }
-  const fullCover = q('.full-cover'); if (fullCover) el.screen.classList.add('full');
+  const fullCover = q('.full-cover'); if (fullCover) {
+    el.screen.classList.add('full'); const im = fullCover.querySelector('img'); gsap.set(fullCover, { opacity: 0 });
+    const show = () => gsap.to(fullCover, { opacity: 1, duration: 0.6 });
+    const fail = () => { fullCover.remove(); el.screen.classList.remove('full'); }; // picture could not load: fall back to the drawn envelope
+    if (im.complete && im.naturalWidth) show(); else { im.addEventListener('load', show, { once: true }); im.addEventListener('error', fail, { once: true }); setTimeout(() => { if (!im.naturalWidth) fail(); }, 12000); }
+  }
   el.screen.style.setProperty('--rb1', pal.ribbon1 || th.ribbon[0]); el.screen.style.setProperty('--rb2', pal.ribbon2 || pal.ribbon1 || th.ribbon[1]);
   q('.lang-mini').addEventListener('click', () => onLang());
 
@@ -66,8 +71,19 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
     opened = true; idle.kill(); gsap.set(el.env, { y: 0 });
     if (navigator.vibrate) navigator.vibrate(30);
     el.screen.classList.add('opening');
-    if (fullCover) return new Promise((resolve) => { // one picture of a closed envelope: it swells toward the seal and dissolves into the card
+    if (fullCover?.isConnected) return new Promise((resolve) => { // one picture of a closed envelope: it swells toward the seal and dissolves into the card
       const dur = reduce ? 0.01 : M.envelope, tl = gsap.timeline({ defaults: { ease: 'power2.inOut' }, onComplete: resolve });
+      if ((data.motion?.cover || 'doors') === 'doors') { // gatefold: the sealed picture splits down the middle and the two leaves part
+        fullCover.innerHTML = ''; fullCover.style.background = 'transparent';
+        const halves = ['l', 'r'].map((k) => { const h = document.createElement('div'); h.className = `fc-half ${k}`; h.style.backgroundImage = `url("${custom('envelope-cover')}")`; fullCover.append(h); return h; });
+        tl.to([el.hint, el.greet], { opacity: 0, y: 10, duration: 0.3 * dur, ease: 'power3.out' }, 0)
+          .to(halves, { scale: 1.015, duration: 0.3 * dur, ease: 'sine.out' }, 0)
+          .fromTo(el.card, { scale: 1.06 }, { scale: 1, duration: 1.6 * dur, ease: 'power3.out' }, 0.3 * dur)
+          .to(halves[0], { xPercent: -62, duration: 1.3 * dur, ease: 'expo.inOut' }, 0.4 * dur)
+          .to(halves[1], { xPercent: 62, duration: 1.3 * dur, ease: 'expo.inOut' }, 0.4 * dur)
+          .to(halves, { opacity: 0, duration: 0.4 * dur, ease: 'power1.in' }, 1.25 * dur);
+        return;
+      }
       gsap.set(fullCover, { transformOrigin: '50% 48%' });
       tl.to([el.hint, el.greet], { opacity: 0, y: 10, duration: 0.3 * dur, ease: 'power3.out' }, 0)
         .to(fullCover, { scale: 1.06, duration: 0.5 * dur }, 0)
@@ -105,6 +121,6 @@ export function mountEnvelope(root, { data, lang, guest, onLang }) {
     return new Promise((res) => gsap.to(el.screen, { opacity: 0, duration: 0.9, ease: 'power2.out', onComplete: () => { root.innerHTML = ''; res(); } }));
   }
   const trigger = (e) => { if (e.type === 'click' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); root.dispatchEvent(new CustomEvent('env:open')); } };
-  const hit = fullCover || el.env; hit.addEventListener('click', trigger); hit.addEventListener('keydown', trigger);
+  for (const hit of [el.env, fullCover].filter(Boolean)) { hit.addEventListener('click', trigger); hit.addEventListener('keydown', trigger); }
   return { open, dismiss, el };
 }

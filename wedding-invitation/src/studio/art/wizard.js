@@ -146,7 +146,7 @@ function bulk() {
   const S = W.D.slots, B = W.bulk, items = B.items;
   const grid = items.length ? `<div class="aw-bgrid">${items.map((it, k) => `<button class="aw-bi ${B.sel === k ? 'sel' : ''} ${it.slot ? 'used' : ''}" data-aw="bsel" data-v="${k}"><img src="${it.url}" alt="">${it.slot ? `<em>${esc(slotDef(it.slot).title)}</em>` : ''}</button>`).join('')}</div>` : '<div class="aw-empty">اختر عدة صور من جهازك دفعة واحدة</div>';
   return `<div class="aw-card"><h4>رفع مجمّع</h4><p class="aw-note">١) ارفع الصور كلها. ٢) المس صورة. ٣) المس الخانة التي تناسبها. لا حاجة لتغيير أسماء الملفات.</p>
-   <div class="aw-row">${fileBtn('bulk', '⬆ اختيار صور متعددة', true)}<button class="aw-btn ghost" data-aw="bulk-close">← رجوع للخانات</button></div>${W.busy === 'bulk' ? `<div class="aw-busy"><i></i><p>${esc(W.msg || 'جارٍ العمل…')}</p></div>` : ''}${grid}
+   <div class="aw-row">${fileBtn('bulk', '⬆ اختيار صور متعددة', true)}${B.sel >= 0 ? '<button class="aw-btn" data-aw="bsplit">✂ قصّ كشبكة 2×2</button>' : ''}<button class="aw-btn ghost" data-aw="bulk-close">← رجوع للخانات</button></div>${W.busy === 'bulk' ? `<div class="aw-busy"><i></i><p>${esc(W.msg || 'جارٍ العمل…')}</p></div>` : ''}${grid}
    <p class="aw-l">${B.sel >= 0 ? 'الآن المس الخانة:' : 'اختر صورة أولاً'}</p><div class="aw-slotlist ${B.sel < 0 ? 'off' : ''}">${S.map((s) => `<button class="aw-sl ${status(s)}" data-aw="bassign" data-v="${s.id}">${esc(s.title)}${W.art[s.id] ? ' ✓' : ''}</button>`).join('')}</div></div>`;
 }
 /* ---- step 4 */
@@ -171,6 +171,7 @@ function step4() {
   return `<div class="aw-card"><h4>معاينة الدعوة الحقيقية</h4><p class="aw-note">تظهر بالصور التي رفعتها. الخانات الفارغة تبقى بالرسم المدمج.</p><button class="aw-btn primary big" data-aw="present">▶ معاينة بملء الشاشة</button></div>
   <div class="aw-card"><h4>تحسين سريع</h4><div class="aw-row tw"><span>الألوان</span><button class="aw-btn" data-aw="tw" data-v="lighter">☀ أفتح</button><button class="aw-btn" data-aw="tw" data-v="deeper">🌙 أغمق</button><button class="aw-btn ghost" data-aw="tw" data-v="reset">↺</button></div>
    ${sl('motion', 'قوة الحركة', mv, 0.4, 1.8, 0.1, (v) => `${Math.round(v * 100)}٪`)}${sl('names', 'حجم الأسماء', ns, 0.7, 1.4, 0.05, (v) => `${Math.round(v * 100)}٪`)}</div>
+  ${W.art['envelope-cover'] ? `<div class="aw-card"><h4>طريقة فتح الغلاف</h4><div class="aw-seg">${[['doors', 'مصراعان ينفتحان'], ['dissolve', 'ذوبان نحو الختم']].map(([k, n]) => `<button class="${(d.motion?.cover || 'doors') === k ? 'on' : ''}" data-aw="cover" data-v="${k}">${n}</button>`).join('')}</div></div>` : ''}
   <div class="aw-card"><h4>فحص الجودة <small>الوزن الكلي ${kb(q.total)}</small></h4><ul class="aw-q">${q.out.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('')}</ul></div>
   ${nav(['step', '→ السابق', 3], ['step', 'التالي: حفظ الثيم ←', 5])}`;
 }
@@ -245,6 +246,18 @@ async function importZip(file) {
   ctx.renderPanel();
 }
 
+async function splitGrid() {
+  const B = W.bulk, it = B.items[B.sel]; if (!it) return ctx.toast('اختر الصورة أولاً', 'err');
+  try {
+    const img = await decode(it.file), w2 = Math.floor(img.width / 2), h2 = Math.floor(img.height / 2), out = [];
+    for (let k = 0; k < 4; k++) {
+      const c = document.createElement('canvas'); c.width = w2; c.height = h2; c.getContext('2d').drawImage(img, (k % 2) * w2, (k >> 1) * h2, w2, h2, 0, 0, w2, h2);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.93)), file = new File([blob], `grid-${k + 1}.jpg`, { type: 'image/jpeg' }); out.push({ file, url: URL.createObjectURL(file), slot: null });
+    }
+    B.items.splice(B.sel, 1, ...out); B.sel = -1; ctx.toast('قُصّت إلى ٤ صور ✓');
+  } catch { ctx.toast('تعذّر قص الصورة', 'err'); }
+  ctx.renderPanel();
+}
 /* ---- dispatcher */
 async function onClick(e) {
   const b = e.target.closest('[data-aw]'); if (!b || b.disabled) return; const k = b.dataset.aw, v = b.dataset.v, a = A();
@@ -267,6 +280,8 @@ async function onClick(e) {
     case 'bulk-close': W.bulk.open = false; return ctx.renderPanel();
     case 'bsel': W.bulk.sel = W.bulk.sel === +v ? -1 : +v; return ctx.renderPanel();
     case 'bassign': { const it = W.bulk.items[W.bulk.sel]; if (!it) return ctx.toast('اختر صورة أولاً', 'err'); it.slot = v; W.bulk.items.forEach((x, i) => { if (i !== W.bulk.sel && x.slot === v) x.slot = null; }); W.bulk.sel = -1; await handleUpload(v, it.file); W.busy = null; return ctx.renderPanel(); }
+    case 'cover': { const d = ctx.D(); (d.motion ||= {}).cover = v; ctx.commit(false); ctx.push({ reset: true, envelope: true }); return ctx.renderPanel(); }
+    case 'bsplit': return splitGrid();
     case 'present': return ctx.present('phone');
     case 'tw': { const d = ctx.D(); if (v === 'reset') { d.palette = { ...(preset()?.appPalette || {}) }; } else ctx.tweak(d, v); ctx.commit(false); ctx.push(); return ctx.renderPanel(); }
     case 'theme-save': return saveTheme();
